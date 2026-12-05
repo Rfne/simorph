@@ -17,6 +17,7 @@ from simorph.core.repository import (
     save_project,
     write_text_atomic,
 )
+from simorph.core.schema_version import CURRENT_VERSION
 
 
 @pytest.mark.unit
@@ -142,7 +143,9 @@ def test_load_reports_migrations(tmp_path: Path) -> None:
     )
     loaded = load_project(path)
     assert loaded.migrated
-    assert loaded.document.schema_version == "1.0"
+    assert loaded.document.schema_version == CURRENT_VERSION
+    assert loaded.document.profile.territories[0].territory_id == "T-01"
+    assert loaded.document.world.scenes[0].territory_id == "T-01"
 
 
 @pytest.mark.unit

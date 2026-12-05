@@ -15,7 +15,12 @@ from __future__ import annotations
 from dataclasses import dataclass, field
 from typing import Any, Final
 
-from simorph.core.models.profile import ProfileParameter, ProfileSection
+from simorph.core.models.profile import (
+    CustomerSection,
+    ProfileParameter,
+    ProfileSection,
+    TerritorySection,
+)
 from simorph.core.profile.spec import CUSTOMER_CODES, PROFILE_SPEC
 from simorph.core.schema_version import CURRENT_VERSION
 
@@ -260,7 +265,16 @@ def build_reference_profile(code: str) -> ProfileSection:
     ]
     return ProfileSection(
         schema_version=CURRENT_VERSION,
-        customer=customer.title,
+        customer=CustomerSection(
+            display_name=customer.title,
+            customer_id=f"CUST-{customer.code.upper()}",
+        ),
         nda=customer.nda,
-        parameters=parameters,
+        territories=[
+            TerritorySection(
+                territory_id="T-01",
+                display_name=customer.title,
+                parameters=parameters,
+            )
+        ],
     )

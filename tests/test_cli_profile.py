@@ -97,7 +97,7 @@ def test_export_writes_version_and_hash(tmp_path: Path, capfd: pytest.CaptureFix
     assert code == int(ExitCode.OK)
     assert output.exists()
     written = json.loads(output.read_text(encoding="utf-8"))
-    assert written["export_version"] == "1.0"
+    assert written["export_version"] == "1.1"
     assert written["hash"] == payload["hash"]
     assert written["profile"]["customer"]
 

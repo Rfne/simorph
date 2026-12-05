@@ -75,12 +75,22 @@ def _cmd_project(path: Path, *, as_json: bool, logger: logging.Logger) -> int:
     imported = import_profile_text(_read_text(path))
     metrics = completeness(imported.section)
     projection = project_profile(imported.section)
+    active = imported.section.active_territories()
 
     payload = {
         "status": "ok" if projection.ready else "blocked",
         "path": str(path),
-        "customer": imported.section.customer,
+        "customer": imported.section.customer.display_name,
         "nda": imported.section.nda,
+        "territories": [
+            {
+                "territory_id": item.territory_id,
+                "display_name": item.display_name,
+                "excluded": item.excluded,
+                "parameters": len(item.parameters),
+            }
+            for item in imported.section.territories
+        ],
         "parameters": imported.parameter_count,
         "unknown_fields": [item.to_dict() for item in imported.unknown],
         "completeness": metrics.to_dict(),
@@ -90,8 +100,12 @@ def _cmd_project(path: Path, *, as_json: bool, logger: logging.Logger) -> int:
         _write_json(payload)
     else:
         _write(f"профиль  {path}")
-        _write(f"заказчик {imported.section.customer or '—'}")
-        _write(f"параметров {metrics.total}, неизвестных полей {len(imported.unknown)}")
+        _write(f"заказчик {imported.section.customer.display_name or '—'}")
+        _write(
+            f"территорий {len(imported.section.territories)}"
+            f" (в проекте {len(active)}), параметров {imported.parameter_count},"
+            f" неизвестных полей {len(imported.unknown)}"
+        )
         _write(f"κ  {metrics.kappa_text} ({metrics.kappa_percent:.1f} %)")
         _write(f"κ+ {metrics.kappa_plus_text} ({metrics.kappa_plus_percent:.1f} %)")
         counts = projection.counts()
@@ -114,7 +128,7 @@ def _cmd_check(path: Path, *, as_json: bool, logger: logging.Logger) -> int:
         _write_json({"status": "ok", **payload})
     else:
         _write(f"профиль  {path}")
-        _write(f"параметров {imported.parameter_count}")
+        _write(f"территорий {payload['territories']}, параметров {imported.parameter_count}")
         _write(f"неизвестных полей {len(imported.unknown)}")
         for item in imported.unknown:
             _write(f"  сохранено: {item.path}.{item.name}")

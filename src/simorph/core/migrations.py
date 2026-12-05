@@ -54,11 +54,15 @@ def _now_iso() -> str:
     return datetime.now(UTC).replace(microsecond=0).isoformat().replace("+00:00", "Z")
 
 
+#: Версия схемы, в которую приводит первый шаг цепочки.
+VERSION_1_0 = "1.0"
+
+
 def _migrate_section(item: Any, id_field: str) -> None:
     """Дописывает ``schema_version`` и переименовывает ``id`` в ``*_id``."""
     if not isinstance(item, dict):
         return
-    item.setdefault("schema_version", CURRENT_VERSION)
+    item.setdefault("schema_version", VERSION_1_0)
     if id_field not in item and "id" in item:
         item[id_field] = item.pop("id")
 
@@ -67,12 +71,12 @@ def project_0_9_to_1_0(data: dict[str, Any]) -> dict[str, Any]:
     """Проект формата 0.9 → 1.0: единое поле версии и идентификаторы разделов."""
     migrated: dict[str, Any] = dict(data)
     migrated.pop("version", None)
-    migrated["schema_version"] = CURRENT_VERSION
+    migrated["schema_version"] = VERSION_1_0
 
     for key in ("profile", "world"):
         section = migrated.get(key)
         if isinstance(section, dict):
-            section.setdefault("schema_version", CURRENT_VERSION)
+            section["schema_version"] = VERSION_1_0
 
     for key, id_field in _SECTION_ID_FIELDS:
         items = migrated.get(key)
@@ -91,7 +95,101 @@ def project_0_9_to_1_0(data: dict[str, Any]) -> dict[str, Any]:
     return migrated
 
 
-register("project", "0.9", CURRENT_VERSION, project_0_9_to_1_0)
+#: Поля одной сцены мира: из них собирается ``world.scenes[0]`` при миграции.
+_SCENE_FIELDS: tuple[str, ...] = (
+    "terrain",
+    "zones",
+    "buildings",
+    "equipment",
+    "trees",
+    "water",
+    "lighting",
+    "wind",
+)
+
+
+def migrate_profile_payload(section: dict[str, Any]) -> dict[str, Any]:
+    """Профиль 1.0 → 1.1: плоский список параметров становится территорией.
+
+    Функция работает над сырым словарём и не теряет неизвестные поля: они
+    остаются на прежнем месте. Используется и миграцией проекта, и импортом
+    анкеты заказчика, поэтому формат 1.0 читается одним кодом.
+    """
+    migrated: dict[str, Any] = dict(section)
+    customer = migrated.pop("customer", None)
+    parameters = migrated.pop("parameters", None)
+
+    if isinstance(customer, dict):
+        customer_payload = dict(customer)
+    else:
+        customer_payload = {"display_name": customer or "Заказчик"}
+    customer_payload.setdefault("extra", {})
+
+    if not isinstance(migrated.get("territories"), list):
+        display_name = str(customer_payload.get("display_name") or "Территория 1")
+        migrated["territories"] = [
+            {
+                "territory_id": "T-01",
+                "display_name": display_name,
+                "asset_type": None,
+                "source": None,
+                "source_hash": None,
+                "excluded": False,
+                "excluded_at": None,
+                "exclusion_reason": None,
+                "parameters": parameters if parameters is not None else [],
+                "extra": {},
+            }
+        ]
+    migrated["customer"] = customer_payload
+    migrated["schema_version"] = CURRENT_VERSION
+    return migrated
+
+
+def migrate_world_payload(section: dict[str, Any]) -> dict[str, Any]:
+    """Мир 1.0 → 1.1: поля единственной сцены переезжают в ``scenes[0]``."""
+    migrated: dict[str, Any] = dict(section)
+    scenes = migrated.get("scenes")
+    if not isinstance(scenes, list):
+        scene: dict[str, Any] = {
+            "scene_id": "S-01",
+            "territory_id": "T-01",
+            "status": "stale",
+            "layout_hash": None,
+        }
+        for name in _SCENE_FIELDS:
+            if name in migrated:
+                scene[name] = migrated.pop(name)
+        scene.setdefault("terrain", {"size_m": [2000.0, 2000.0]})
+        migrated["scenes"] = [scene]
+    migrated["schema_version"] = CURRENT_VERSION
+    return migrated
+
+
+def project_1_0_to_1_1(data: dict[str, Any]) -> dict[str, Any]:
+    """Проект 1.0 → 1.1: профиль-территории и сцены по территориям."""
+    migrated: dict[str, Any] = dict(data)
+    migrated["schema_version"] = CURRENT_VERSION
+
+    profile = migrated.get("profile")
+    if isinstance(profile, dict):
+        migrated["profile"] = migrate_profile_payload(profile)
+
+    world = migrated.get("world")
+    if isinstance(world, dict):
+        migrated["world"] = migrate_world_payload(world)
+
+    for key, _id_field in _SECTION_ID_FIELDS:
+        items = migrated.get(key)
+        if isinstance(items, list):
+            for item in items:
+                if isinstance(item, dict):
+                    item["schema_version"] = CURRENT_VERSION
+    return migrated
+
+
+register("project", "0.9", VERSION_1_0, project_0_9_to_1_0)
+register("project", VERSION_1_0, CURRENT_VERSION, project_1_0_to_1_1)
 
 
 def payload_version(payload: dict[str, Any]) -> str:

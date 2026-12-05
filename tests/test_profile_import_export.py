@@ -8,7 +8,11 @@ from pathlib import Path
 import pytest
 
 from simorph.core.errors import ProjectValidationError
-from simorph.core.models.profile import ProfileSection
+from simorph.core.models.profile import (
+    CustomerSection,
+    ProfileSection,
+    TerritorySection,
+)
 from simorph.core.profile import (
     JsonPositionError,
     NdaViolation,
@@ -40,11 +44,11 @@ def test_unknown_fields_are_preserved_and_reported() -> None:
 
     assert [item.name for item in imported.unknown] == ["owner", "legacy"]
     assert imported.section.extra == {"owner": "Иванов"}
-    assert imported.section.parameters[0].extra == {"legacy": "да"}
+    assert imported.section.territories[0].parameters[0].extra == {"legacy": "да"}
 
     exported = profile_payload(imported.section)
     assert exported["owner"] == "Иванов"
-    assert exported["parameters"][0]["legacy"] == "да"
+    assert exported["territories"][0]["parameters"][0]["legacy"] == "да"
     assert "extra" not in exported
 
 
@@ -55,7 +59,7 @@ def test_export_envelope_is_accepted_on_import() -> None:
     imported = import_profile_payload(envelope)
 
     assert imported.parameter_count == 75
-    assert imported.section.customer == section.customer
+    assert imported.section.customer.display_name == section.customer.display_name
 
 
 def test_broken_json_reports_line_and_column() -> None:
@@ -76,14 +80,14 @@ def test_schema_error_reports_parameter_path() -> None:
     with pytest.raises(ProjectValidationError) as error:
         import_profile_payload({"parameters": [{"id": "П-06"}]})
 
-    assert any(item.path == "parameters.0" for item in error.value.issues)
+    assert any(item.path == "territories.0.parameters.0" for item in error.value.issues)
 
 
 def test_parameters_must_be_a_list() -> None:
     with pytest.raises(ProjectValidationError) as error:
         import_profile_payload({"parameters": {"id": "П-06"}})
 
-    assert error.value.issues[0].path == "parameters"
+    assert error.value.issues[0].path == "territories.0.parameters"
 
 
 def test_unit_mismatch_is_a_warning() -> None:
@@ -104,7 +108,7 @@ def test_unit_mismatch_is_a_warning() -> None:
     )
 
     assert imported.issues[0].severity == "warning"
-    assert imported.report()["issues"][0]["path"] == "parameters.0.unit"
+    assert imported.report()["issues"][0]["path"] == "territories.0.parameters.0.unit"
 
 
 def test_import_text_reads_utf8_file(tmp_path: Path) -> None:
@@ -116,16 +120,25 @@ def test_import_text_reads_utf8_file(tmp_path: Path) -> None:
 
     imported = import_profile_text(path.read_text(encoding="utf-8"))
 
-    assert imported.section.customer == "Заказчик"
+    assert imported.section.customer.display_name == "Заказчик"
 
 
 def test_hash_is_stable_and_sensitive_to_values() -> None:
     section = build_reference_profile("agroforce")
+    first_territory = section.territories[0]
+    parameters = first_territory.parameters
     changed = section.model_copy(
         update={
-            "parameters": [
-                section.parameters[0].model_copy(update={"value": "другое значение"}),
-                *section.parameters[1:],
+            "territories": [
+                first_territory.model_copy(
+                    update={
+                        "parameters": [
+                            parameters[0].model_copy(update={"value": "другое значение"}),
+                            *parameters[1:],
+                        ]
+                    }
+                ),
+                *section.territories[1:],
             ]
         }
     )
@@ -140,27 +153,34 @@ def test_export_contains_version_and_hash() -> None:
     payload = export_profile_payload(section, roots=[])
 
     assert payload["schema_version"] == CURRENT_VERSION
-    assert payload["export_version"] == "1.0"
+    assert payload["export_version"] == "1.1"
     assert payload["hash"] == profile_hash(section)
-    assert payload["profile"]["customer"] == section.customer
+    assert payload["profile"]["customer"]["display_name"] == section.customer.display_name
 
 
 def test_export_strips_absolute_paths() -> None:
     section = ProfileSection(
         schema_version=CURRENT_VERSION,
-        parameters=[
-            {
-                "id": "П-06",
-                "value": 1.0,
-                "class": "M",
-                "source": r"D:\Заказчик\ТЗ\план.json",
-            }
+        customer=CustomerSection(display_name="Тест"),
+        territories=[
+            TerritorySection(
+                territory_id="T-01",
+                display_name="Территория 1",
+                parameters=[
+                    {
+                        "id": "П-06",
+                        "value": 1.0,
+                        "class": "M",
+                        "source": r"D:\Заказчик\ТЗ\план.json",
+                    }
+                ],
+            )
         ],
     )
 
     exported = profile_payload(section)
 
-    assert exported["parameters"][0]["source"] == "план.json"
+    assert exported["territories"][0]["parameters"][0]["source"] == "план.json"
     assert sanitize_paths("/etc/secret.txt") == "secret.txt"
 
 
@@ -198,20 +218,27 @@ def test_nda_roots_are_read_from_environment(
 def test_non_nda_profile_with_nda_source_is_refused(tmp_path: Path) -> None:
     section = ProfileSection(
         schema_version=CURRENT_VERSION,
-        parameters=[
-            {
-                "id": "П-06",
-                "value": 1.0,
-                "class": "M",
-                "source": str(tmp_path / "plan.json"),
-            }
+        customer=CustomerSection(display_name="Тест"),
+        territories=[
+            TerritorySection(
+                territory_id="T-01",
+                display_name="Территория 1",
+                parameters=[
+                    {
+                        "id": "П-06",
+                        "value": 1.0,
+                        "class": "M",
+                        "source": str(tmp_path / "plan.json"),
+                    }
+                ],
+            )
         ],
     )
 
     issues = check_nda_export(section, tmp_path / "out.json", roots=[tmp_path])
 
     assert issues
-    assert issues[0].path == "profile.parameters.0.source"
+    assert issues[0].path == "profile.territories.0.parameters.0.source"
 
 
 def test_dump_is_readable_and_newline_terminated() -> None:
@@ -220,5 +247,5 @@ def test_dump_is_readable_and_newline_terminated() -> None:
     text = dump_profile_export(payload)
 
     assert text.endswith("\n")
-    assert '"export_version": "1.0"' in text
+    assert '"export_version": "1.1"' in text
     assert json.loads(text)["hash"] == payload["hash"]

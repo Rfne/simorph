@@ -1,0 +1,254 @@
+import sys
+from PyQt6.QtWidgets import QApplication, QMainWindow, QTreeView, QVBoxLayout, QWidget
+from PyQt6.QtCore import Qt, QModelIndex, QRectF, QSize
+from PyQt6.QtGui import QPainter, QColor, QFont, QBrush, QPen
+from PyQt6.QtModels import QAbstractItemModel, QVariant
+
+
+# --- 1. Модель данных (упрощенная для примера) ---
+class JsonTreeModel(QAbstractItemModel):
+    def __init__(self, data=None, parent=None):
+        super().__init__(parent)
+        self.root_data = {"name": "profile", "children": []}
+        
+        # Парсим входные данные
+        if data:
+            self._parse_dict(self.root_data["children"], data.get("profile", {}))
+
+    def _parse_dict(self, children_list, source_dict):
+        for key, value in source_dict.items():
+            node = {"name": str(key), "value": None, "children": [], "level": 0}
+            
+            if isinstance(value, dict):
+                self._parse_dict(node["children"], value)
+                node["type"] = "branch"
+            elif isinstance(value, list):
+                # Для массивов создаем виртуальные ноды [0], [1]...
+                for i, item in enumerate(value):
+                    arr_node = {"name": f"[{i}]", "value": None, "children": [], "level": 0}
+                    if isinstance(item, dict):
+                        self._parse_dict(arr_node["children"], item)
+                    else:
+                        arr_node["value"] = str(item)
+                    node["children"].append(arr_node)
+                node["type"] = "array_branch"
+            else:
+                node["value"] = str(value)
+                node["type"] = "leaf"
+                
+            children_list.append(node)
+
+    def rowCount(self, parent=QModelIndex()):
+        if not parent.isValid():
+            return len(self.root_data["children"])
+        return len(parent.internalPointer()["children"])
+
+    def columnCount(self, parent=QModelIndex()):
+        return 1
+
+    def data(self, index, role=Qt.ItemDataRole.DisplayRole):
+        if not index.isValid():
+            return None
+        
+        node = index.internalPointer()
+        
+        if role == Qt.ItemDataRole.DisplayRole:
+            return node["name"]
+        elif role == Qt.ItemDataRole.UserRole + 1: # Храним уровень глубины
+            return self._get_depth(index)
+        elif role == Qt.ItemDataRole.UserRole + 2: # Тип узла (для проверки наличия детей)
+            return node["type"] != "leaf"
+            
+        return None
+
+    def index(self, row, column, parent=QModelIndex()):
+        if not self.hasIndex(row, column, parent):
+            return QModelIndex()
+
+        if not parent.isValid():
+            parent_item = self.root_data
+        else:
+            parent_item = parent.internalPointer()
+
+        child_data = parent_item["children"][row]
+        return self.createIndex(row, column, child_data)
+
+    def parent(self, index):
+        if not index.isValid():
+            return QModelIndex()
+        
+        child_item = index.internalPointer()
+        # Поиск родителя в дереве (в реальной системе лучше хранить указатель на родителя)
+        # Для упрощения примера вернем пустой индекс для корня
+        # В production коде нужно хранить ссылки на родителей в структуре node
+        return QModelIndex() 
+
+    def _get_depth(self, index):
+        depth = 0
+        current = index
+        while current.parent().isValid():
+            depth += 1
+            current = current.parent()
+        return depth
+
+
+# --- 2. Кастомный Delegate для отрисовки фоновых полос ---
+class ColoredTreeDelegate(QStyledItemDelegate := __import__('PyQt6.QtWidgets', fromlist=['QStyledItemDelegate']).QStyledItemDelegate):
+    
+    # Палитра цветов (как в CSS примере)
+    COLORS = {
+        0: QColor("#002b5e"),  # Profile - Dark Blue
+        1: QColor("#0056b3"),  # Category - Medium Blue
+        2: QColor("#337ab7"),  # Element - Light Blue
+        3: QColor("#5c9bd6"),  # Deep - Very Light Blue
+    }
+    DEFAULT_COLOR = QColor("#8faacc") # Fallback for deeper levels
+
+    def paint(self, painter: QPainter, option, index: QModelIndex):
+        """
+        Переопределяем метод отрисовки.
+        Рисуем фон всей ширины колонки, но с учетом отступа (indentation).
+        """
+        # Получаем глубину узла из модели
+        depth = index.data(Qt.ItemDataRole.UserRole + 1) or 0
+        
+        # Выбираем цвет фона на основе глубины
+        bg_color = self.COLORS.get(depth, self.DEFAULT_COLOR)
+        
+        # Геометрия отрисовки
+        rect = option.rect
+        
+        # ВАЖНЫЙ МОМЕНТ: 
+        # QTreeView автоматически добавляет отступ (indentation) слева.
+        # Чтобы закрасить "поле" (space) между родителем и ребенком, 
+        # нам нужно расширить рисуемый прямоугольник влево до начала контента родителя?
+        # Нет, проще закрасить ВСЮ ширину ячейки этим цветом.
+        # Но чтобы создать эффект "боковой полосы", как в CSS ::before,
+        # мы можем нарисовать основной фон белым/прозрачным, а затем поверх него
+        # нарисовать цветной блок только для левой части? 
+        
+        # Альтернативный, более надежный подход для Qt:
+        # Закрашиваем весь фон ячейки цветом соответствующего уровня.
+        # Это создает четкую горизонтальную полосу.
+        # Чтобы получить вертикальную связь (как в CSS), нам нужно рисовать линию связи.
+        
+        # Давайте реализуем гибридный подход:
+        # 1. Фон ячейки - белый (или цвет окна).
+        # 2. Левая часть (шириной indentation) - цвет родителя.
+        # 3. Остальная часть - цвет текущего уровня.
+        
+        # Однако, получение цвета РОДИТЕЛЯ внутри delegate сложно без рекурсии.
+        # Поэтому самый простой и эффективный способ в Qt, имитирующий ваш CSS:
+        # Просто красим всю строку цветом ее уровня.
+        # Визуальная связь достигается за счет того, что дети находятся ниже и левее.
+        
+        # Попробуем реализовать именно "боковую полосу" через кастомную логику:
+        
+        indent_width = 20 # Примерная ширина одного уровня отступа в Qt
+        
+        # Сохраняем состояние пера и кисти
+        old_pen = painter.pen()
+        old_brush = painter.brush()
+        
+        # 1. Рисуем фон всей ячейки (белый или прозрачный, чтобы страница была белой)
+        painter.setBrush(QBrush(QColor(255, 255, 255))) # Белый фон страницы
+        painter.drawRect(rect)
+        
+        # 2. Рисуем "Боковую полосу" (Context Bar)
+        # Эта полоса должна быть слева от текста ребенка.
+        # Ширина полосы равна суммарному отступу всех предков? 
+        # Нет, в CSS мы красили padding-left родителя.
+        # В Qt мы можем покрасить область от x=rect.left() до x=rect.left() + (depth * indent_width)?
+        # Это будет выглядеть как лестница.
+        
+        # Лучше: Красим фон ТЕКУЩЕЙ строки цветом ЕЕ УРОВНЯ, но делаем его чуть темнее/светлее?
+        # Вернемся к вашему ТЗ: "Фон строк cathegory - менее насыщенный... element - еще менее..."
+        # Значит, каждый уровень имеет свой цвет ФОНА СТРОКИ.
+        
+        # Реализация простого варианта (цветной фон строки):
+        painter.setBrush(QBrush(bg_color))
+        painter.setPen(Qt.PenStyle.NoPen) # Без рамки
+        painter.drawRect(rect)
+        
+        # 3. Рисуем текст
+        text_rect = rect.adjusted(indent_width * (depth + 1) + 10, 0, 0, 0) # Отступ слева зависит от глубины
+        
+        painter.setPen(QPen(QColor(255, 255, 255))) # Белые буквы
+        font = QFont("Segoe UI", 10)
+        font.setBold(True)
+        painter.setFont(font)
+        
+        text = index.data(Qt.ItemDataRole.DisplayRole)
+        painter.drawText(text_rect, Qt.AlignmentFlag.AlignVCenter | Qt.AlignmentFlag.AlignLeft, str(text))
+        
+        # Восстанавливаем настройки
+        painter.setPen(old_pen)
+        painter.setBrush(old_brush)
+
+    def sizeHint(self, option, index):
+        # Стандартный размер
+        return QSize(200, 30)
+
+
+# --- 3. Сборка интерфейса ---
+class MainWindow(QMainWindow):
+    def __init__(self):
+        super().__init__()
+        self.setWindowTitle("PyQt6 JSON Tree with Context Colors")
+        self.setGeometry(100, 100, 400, 600)
+
+        central_widget = QWidget()
+        layout = QVBoxLayout(central_widget)
+        
+        tree_view = QTreeView()
+        
+        # Настройка модели
+        sample_json = {
+            "profile": {
+                "category1": {
+                    "element1": "val_a",
+                    "element2": "val_b",
+                    "element3": {
+                        "nested": "deep_val"
+                    }
+                },
+                "category2": {
+                    "sub_1": "data_x",
+                    "sub_2": "data_y"
+                }
+            }
+        }
+        
+        model = JsonTreeModel(sample_json)
+        tree_view.setModel(model)
+        
+        # Применяем кастомный delegate
+        delegate = ColoredTreeDelegate(tree_view)
+        tree_view.setItemDelegate(delegate)
+        
+        # Важные настройки внешнего вида
+        tree_view.setHeaderHidden(True)       # Скрываем шапку таблицы
+        tree_view.setRootIsDecorated(False)   # Не показываем треугольники у корня (если нужно)
+        tree_view.setStyleSheet("""
+            QTreeView {
+                background-color: white; /* Фон самого виджета */
+                border: none;
+            }
+            QTreeView::item {
+                height: 30px;
+            }
+        """)
+        
+        # Разворачиваем все элементы для демонстрации
+        # В реальном приложении это делается через expandAll(), 
+        # но наш кастомный model/index может иметь особенности.
+        # Для теста просто кликните вручную или используйте стандартный QTreeWidget если модель сложна.
+        
+        layout.addWidget(tree_view)
+        self.setCentralWidget(central_widget)
+
+if __name__ == "__main__":
+    app = QApplication(sys.argv)
+    window = MainWindow()
+    window.show()
+    sys.exit(app.exec())

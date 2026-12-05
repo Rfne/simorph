@@ -41,7 +41,7 @@ def legacy_payload() -> dict[str, Any]:
 @pytest.mark.unit
 def test_legacy_project_migrates_to_current() -> None:
     result = migrate_payload(legacy_payload())
-    assert result.applied == ["project:0.9→1.0"]
+    assert result.applied == ["project:0.9→1.0", "project:1.0→1.1"]
     assert payload_version(result.payload) == CURRENT_VERSION
 
 

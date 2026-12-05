@@ -28,7 +28,7 @@ def test_valid_project_has_no_errors(project_document: ProjectDocument) -> None:
 @pytest.mark.unit
 def test_missing_field_is_found(project_document: ProjectDocument) -> None:
     payload = as_payload(project_document)
-    del payload["world"]["terrain"]
+    del payload["world"]["scenes"][0]["terrain"]
     issues = validate_payload(payload)
     assert IssueCode.MISSING_FIELD in {item.code for item in issues}
 
@@ -44,7 +44,7 @@ def test_invalid_type_is_found(project_document: ProjectDocument) -> None:
 @pytest.mark.unit
 def test_invalid_range_is_found(project_document: ProjectDocument) -> None:
     payload = as_payload(project_document)
-    payload["world"]["lighting"]["cloudiness"] = 2.0
+    payload["world"]["scenes"][0]["lighting"]["cloudiness"] = 2.0
     issues = validate_payload(payload)
     assert IssueCode.INVALID_RANGE in {item.code for item in issues}
 
@@ -97,7 +97,7 @@ def test_duplicate_id_is_found(project_document: ProjectDocument) -> None:
 @pytest.mark.unit
 def test_duplicate_zone_is_found(project_document: ProjectDocument) -> None:
     payload = as_payload(project_document)
-    payload["world"]["zones"].append(payload["world"]["zones"][0])
+    payload["world"]["scenes"][0]["zones"].append(payload["world"]["scenes"][0]["zones"][0])
     issues = validate_payload(payload)
     assert IssueCode.DUPLICATE_ID in {item.code for item in issues}
 
@@ -145,8 +145,8 @@ def test_all_issue_classes_are_reachable(project_document: ProjectDocument) -> N
     документ не соответствует схеме, проверять ссылки не на чем.
     """
     schema_payload = as_payload(project_document)
-    del schema_payload["world"]["terrain"]
-    schema_payload["world"]["lighting"]["cloudiness"] = 5.0
+    del schema_payload["world"]["scenes"][0]["terrain"]
+    schema_payload["world"]["scenes"][0]["lighting"]["cloudiness"] = 5.0
     schema_payload["world"]["secret"] = True
 
     schema_issues = validate_payload(schema_payload)
@@ -270,11 +270,11 @@ def test_joint_to_missing_link_is_found(project_document: ProjectDocument) -> No
 @pytest.mark.unit
 def test_building_to_missing_zone_is_found(project_document: ProjectDocument) -> None:
     payload = as_payload(project_document)
-    payload["world"]["buildings"] = [
+    payload["world"]["scenes"][0]["buildings"] = [
         {"id": "B-01", "zone": "Z-99", "footprint": [40, 25], "floors": 3}
     ]
     issues = validate_payload(payload)
-    assert any(item.path == "world.buildings.0.zone" for item in issues)
+    assert any(item.path == "world.scenes.0.buildings.0.zone" for item in issues)
 
 
 @pytest.mark.unit

@@ -8,6 +8,7 @@ from pydantic import ValidationError
 from simorph.core.models.agent import AgentSection, Sensor
 from simorph.core.models.profile import ProfileParameter, ProfileSection
 from simorph.core.models.project import ProjectDocument
+from simorph.core.schema_version import CURRENT_VERSION
 from simorph.core.validation import parse_document
 
 
@@ -26,13 +27,13 @@ def test_new_project_has_seven_sections(project_document: ProjectDocument) -> No
 
 @pytest.mark.unit
 def test_sections_have_own_schema_version(project_document: ProjectDocument) -> None:
-    assert project_document.schema_version == "1.0"
-    assert project_document.profile.schema_version == "1.0"
-    assert project_document.world.schema_version == "1.0"
-    assert project_document.agents[0].schema_version == "1.0"
-    assert project_document.exercises[0].schema_version == "1.0"
-    assert project_document.pipelines[0].schema_version == "1.0"
-    assert project_document.reports[0].schema_version == "1.0"
+    assert project_document.schema_version == CURRENT_VERSION
+    assert project_document.profile.schema_version == CURRENT_VERSION
+    assert project_document.world.schema_version == CURRENT_VERSION
+    assert project_document.agents[0].schema_version == CURRENT_VERSION
+    assert project_document.exercises[0].schema_version == CURRENT_VERSION
+    assert project_document.pipelines[0].schema_version == CURRENT_VERSION
+    assert project_document.reports[0].schema_version == CURRENT_VERSION
 
 
 @pytest.mark.unit
@@ -72,7 +73,7 @@ def test_invalid_type_reports_field_path(project_document: ProjectDocument) -> N
 @pytest.mark.unit
 def test_missing_required_field_is_rejected(project_document: ProjectDocument) -> None:
     payload = project_document.model_dump(mode="json", by_alias=True)
-    del payload["world"]["terrain"]
+    del payload["world"]["scenes"][0]["terrain"]
 
     with pytest.raises(ValidationError) as exc_info:
         ProjectDocument.model_validate(payload)
@@ -83,7 +84,7 @@ def test_missing_required_field_is_rejected(project_document: ProjectDocument) -
 @pytest.mark.unit
 def test_range_violation_is_rejected(project_document: ProjectDocument) -> None:
     payload = project_document.model_dump(mode="json", by_alias=True)
-    payload["world"]["lighting"]["cloudiness"] = 1.5
+    payload["world"]["scenes"][0]["lighting"]["cloudiness"] = 1.5
 
     with pytest.raises(ValidationError):
         ProjectDocument.model_validate(payload)
@@ -128,7 +129,7 @@ def test_actuator_requires_joint_for_drive_axis() -> None:
 @pytest.mark.unit
 def test_profile_section_requires_schema_version() -> None:
     with pytest.raises(ValidationError):
-        ProfileSection.model_validate({"parameters": []})
+        ProfileSection.model_validate({"customer": {"display_name": "Тест"}})
 
 
 @pytest.mark.unit

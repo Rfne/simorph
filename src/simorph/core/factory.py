@@ -19,10 +19,15 @@ from simorph.core.models.agent import (
 )
 from simorph.core.models.exercise import ExerciseSection, Mission, MissionElement
 from simorph.core.models.pipeline import PipelineEdge, PipelineNode, PipelineSection
-from simorph.core.models.profile import ProfileParameter, ProfileSection
+from simorph.core.models.profile import (
+    CustomerSection,
+    ProfileParameter,
+    ProfileSection,
+    TerritorySection,
+)
 from simorph.core.models.project import ProjectDocument
 from simorph.core.models.report import ReportSection
-from simorph.core.models.world import Terrain, WorldSection, Zone
+from simorph.core.models.world import Terrain, WorldScene, WorldSection, Zone
 from simorph.core.schema_version import CURRENT_VERSION
 
 #: Идентификаторы объектов демо-проекта.
@@ -33,6 +38,9 @@ DEMO_MISSION_ID = "M-01"
 DEMO_PIPELINE_ID = "PIPE-CMP-01"
 DEMO_REPORT_ID = "REP-01"
 DEMO_ZONE_ID = "Z-01"
+DEMO_CUSTOMER_ID = "CUST-DEMO"
+DEMO_TERRITORY_ID = "T-01"
+DEMO_SCENE_ID = "S-01"
 
 
 def _now() -> datetime:
@@ -40,40 +48,54 @@ def _now() -> datetime:
 
 
 def build_profile() -> ProfileSection:
-    """Минимальный профиль: один параметр класса ``N``.
+    """Минимальный профиль: заказчик и одна демо-территория.
 
-    Класс ``N`` выбран намеренно: он не проецируется, поэтому свежий проект
-    валиден без мира и агента, а полноценный профиль импортируется на этапе 3.
+    Параметр класса ``N`` выбран намеренно: он не проецируется, поэтому
+    свежий проект валиден без мира и агента, а полноценный профиль
+    импортируется отдельной командой.
     """
     return ProfileSection(
         schema_version=CURRENT_VERSION,
-        customer=None,
-        parameters=[
-            ProfileParameter.model_validate(
-                {
-                    "id": "П-01",
-                    "block": "A",
-                    "value": "demo",
-                    "class": "N",
-                    "source": "project new",
-                }
+        customer=CustomerSection(display_name="Демо-заказчик", customer_id=DEMO_CUSTOMER_ID),
+        territories=[
+            TerritorySection(
+                territory_id=DEMO_TERRITORY_ID,
+                display_name="Демо-территория",
+                parameters=[
+                    ProfileParameter.model_validate(
+                        {
+                            "id": "П-01",
+                            "block": "A",
+                            "value": "demo",
+                            "class": "N",
+                            "source": "project new",
+                        }
+                    )
+                ],
             )
         ],
     )
 
 
 def build_world(seed: int) -> WorldSection:
-    """Мир из одной технологической зоны."""
+    """Мир из одной сцены: технологическая зона демо-территории."""
     return WorldSection(
         schema_version=CURRENT_VERSION,
         world_id=DEMO_WORLD_ID,
         seed=seed,
-        terrain=Terrain(size_m=(2000.0, 2000.0), elevation_m=(0.0, 12.0)),
-        zones=[
-            Zone(
-                id=DEMO_ZONE_ID,
-                polygon=[(0.0, 0.0), (500.0, 0.0), (500.0, 400.0), (0.0, 400.0)],
-                kind="tech",
+        scenes=[
+            WorldScene(
+                scene_id=DEMO_SCENE_ID,
+                territory_id=DEMO_TERRITORY_ID,
+                status="missing",
+                terrain=Terrain(size_m=(2000.0, 2000.0), elevation_m=(0.0, 12.0)),
+                zones=[
+                    Zone(
+                        id=DEMO_ZONE_ID,
+                        polygon=[(0.0, 0.0), (500.0, 0.0), (500.0, 400.0), (0.0, 400.0)],
+                        kind="tech",
+                    )
+                ],
             )
         ],
     )

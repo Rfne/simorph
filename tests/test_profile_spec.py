@@ -79,8 +79,9 @@ def test_class_n_is_never_projected() -> None:
 def test_reference_profile_is_complete(code: str) -> None:
     section = build_reference_profile(code)
     metrics = completeness(section)
+    parameters = [item for territory in section.territories for item in territory.parameters]
 
-    assert len(section.parameters) == 75
+    assert len(parameters) == 75
     assert metrics.unmarked == 0
     assert metrics.kappa_text == "42/75"
     assert metrics.kappa_plus_text == "57/75"
@@ -103,11 +104,11 @@ def test_example_file_matches_generator(code: str) -> None:
     path = (NDA_DIR if section.nda else PROFILES_DIR) / f"{code}.json"
     payload = json.loads(path.read_text(encoding="utf-8"))
 
-    assert payload["export_version"] == "1.0"
+    assert payload["export_version"] == "1.1"
     assert payload["hash"] == profile_hash(section)
-    assert payload["profile"]["customer"] == section.customer
+    assert payload["profile"]["customer"]["display_name"] == section.customer.display_name
     assert payload["profile"]["nda"] is section.nda
-    assert len(payload["profile"]["parameters"]) == 75
+    assert len(payload["profile"]["territories"][0]["parameters"]) == 75
 
 
 def test_nda_profile_lives_in_protected_directory() -> None:

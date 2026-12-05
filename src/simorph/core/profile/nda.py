@@ -105,14 +105,16 @@ def check_nda_export(
             )
         return issues
 
-    for index, parameter in enumerate(section.parameters):
-        source = parameter.source
-        if source and is_nda_path(source, resolved_roots):
-            issues.append(
-                issue(
-                    IssueCode.INVALID_VALUE,
-                    f"profile.parameters.{index}.source",
-                    "источник параметра лежит в NDA-каталоге: профиль должен быть помечен как NDA",
+    for territory_index, territory in enumerate(section.territories):
+        for index, parameter in enumerate(territory.parameters):
+            source = parameter.source
+            if source and is_nda_path(source, resolved_roots):
+                issues.append(
+                    issue(
+                        IssueCode.INVALID_VALUE,
+                        f"profile.territories.{territory_index}.parameters.{index}.source",
+                        "источник параметра лежит в NDA-каталоге:"
+                        " профиль должен быть помечен как NDA",
+                    )
                 )
-            )
     return issues

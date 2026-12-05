@@ -61,7 +61,7 @@ def test_form_is_built_from_schema(panel: InspectorPanel) -> None:
     panel.show_path("world")
 
     assert "seed" in _labels(panel)
-    assert "рельеф" in _labels(panel)
+    assert "scenes" in _labels(panel)
     assert isinstance(_editor(panel, "seed"), QLineEdit)
     assert "WorldSection" in panel._hint.text()
 
@@ -151,7 +151,7 @@ def test_nested_row_emits_navigation(panel: InspectorPanel, qtbot: object) -> No
     target = next(button for button in buttons if button.text() == "Открыть")
     qtbot.mouseClick(target, Qt.MouseButton.LeftButton)  # type: ignore[attr-defined]
 
-    assert received == ["world.terrain"]
+    assert received == ["world.scenes"]
 
 
 @pytest.mark.ui

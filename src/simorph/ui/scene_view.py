@@ -243,6 +243,7 @@ class SceneView(QWidget):
     def _update_status(self, stats: Any) -> None:
         parts = [
             f"мир {self._document.world.world_id}",
+            f"территория {self._scene.territory_id}",
             f"seed {self._document.world.seed}",
             f"объектов {stats.objects}",
             f"сборка {stats.build_seconds * 1000:.0f} мс",

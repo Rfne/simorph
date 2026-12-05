@@ -12,13 +12,13 @@ from typing import Annotated
 from pydantic import StringConstraints
 
 #: Версия, которую пишет приложение.
-CURRENT_VERSION = "1.0"
+CURRENT_VERSION = "1.1"
 
 #: Версии, которые читаются без миграции.
 SUPPORTED_VERSIONS: tuple[str, ...] = (CURRENT_VERSION,)
 
 #: Версии, для которых есть цепочка миграций до :data:`CURRENT_VERSION`.
-LEGACY_VERSIONS: tuple[str, ...] = ("0.9",)
+LEGACY_VERSIONS: tuple[str, ...] = ("0.9", "1.0")
 
 #: Тип поля ``schema_version`` во всех разделах проекта.
 SchemaVersion = Annotated[

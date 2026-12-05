@@ -6,7 +6,11 @@
 
 from __future__ import annotations
 
-from simorph.core.profile.completeness import Completeness, completeness
+from simorph.core.profile.completeness import (
+    Completeness,
+    completeness,
+    territory_completeness,
+)
 from simorph.core.profile.exporting import (
     PROFILE_EXPORT_VERSION,
     export_profile_payload,
@@ -33,6 +37,7 @@ from simorph.core.profile.projection import (
     ProjectionResult,
     UncoveredParameter,
     project_profile,
+    project_territory,
 )
 from simorph.core.profile.reference import build_reference_profile
 from simorph.core.profile.spec import (
@@ -71,6 +76,8 @@ __all__ = [
     "profile_hash",
     "profile_payload",
     "project_profile",
+    "project_territory",
     "sanitize_paths",
     "spec_by_block",
+    "territory_completeness",
 ]

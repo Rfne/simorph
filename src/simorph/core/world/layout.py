@@ -20,14 +20,16 @@
 
 from __future__ import annotations
 
+import hashlib
+import json
 import random
 import zlib
 from dataclasses import dataclass, field
 from typing import Any, Final, Literal
 
 from simorph.core.issues import Issue, IssueCode, Severity, issue
-from simorph.core.models.profile import ProfileSection
-from simorph.core.models.world import WorldSection
+from simorph.core.models.profile import ProfileSection, TerritorySection
+from simorph.core.models.world import WorldScene, WorldSection
 from simorph.core.world.primitives import Color, PrimitiveShape, resolve_asset
 
 __all__ = [
@@ -36,6 +38,7 @@ __all__ = [
     "SceneObject",
     "build_layout",
     "generation_values",
+    "layout_hash",
 ]
 
 #: Лимит объектов сцены (FR-WLD-11).
@@ -131,17 +134,56 @@ class SceneLayout:
         }
 
 
-def generation_values(profile: ProfileSection | None) -> dict[str, Any]:
+def layout_hash(layout: SceneLayout) -> str:
+    """sha256 раскладки: по нему вычисляется актуальность 3D-модели.
+
+    В хэш входят идентификаторы, формы, позы, габариты и привязки объектов,
+    но не замечания и не время сборки: повторная сборка из тех же данных
+    даёт тот же хэш.
+    """
+    payload = [
+        {
+            "id": item.id,
+            "category": item.category,
+            "shape": item.shape,
+            "pose": list(item.pose),
+            "size": list(item.size),
+            "zone": item.zone,
+            "asset": item.asset,
+        }
+        for item in layout.objects
+    ]
+    text = json.dumps(payload, ensure_ascii=False, allow_nan=False, sort_keys=True)
+    return "sha256:" + hashlib.sha256(text.encode("utf-8")).hexdigest()
+
+
+def generation_values(
+    source: ProfileSection | TerritorySection | None,
+    *,
+    territory_id: str | None = None,
+) -> dict[str, Any]:
     """Собирает значения параметров профиля по ключам проекции.
 
-    Значения диапазонов попадают в словарь парой ``[низ, верх]``. Если один
-    ключ задан несколькими параметрами, побеждает последний: спецификация
-    упорядочена так, что уточняющий параметр идёт ниже обобщающего.
+    Для профиля проекта берётся территория сцены: при известном
+    ``territory_id`` — она сама, иначе первая. Значения диапазонов попадают
+    в словарь парой ``[низ, верх]``. Если один ключ задан несколькими
+    параметрами, побеждает последний: спецификация упорядочена так, что
+    уточняющий параметр идёт ниже обобщающего.
     """
     values: dict[str, Any] = {}
-    if profile is None:
+    if source is None:
         return values
-    for parameter in profile.parameters:
+    if isinstance(source, ProfileSection):
+        territory = source.territory(territory_id) if territory_id is not None else None
+        if territory is None:
+            territory = source.territories[0] if source.territories else None
+        if territory is None:
+            return values
+        parameters = territory.parameters
+    else:
+        parameters = source.parameters
+
+    for parameter in parameters:
         if parameter.klass in {None, "N"}:
             continue
         if parameter.value is not None:
@@ -208,27 +250,37 @@ def _polygon_bounds(points: list[tuple[float, float]]) -> tuple[float, float, fl
 
 def build_layout(
     world: WorldSection,
-    profile: ProfileSection | None = None,
+    profile: ProfileSection | TerritorySection | None = None,
     *,
+    territory_id: str | None = None,
     limit: int = MAX_OBJECTS,
 ) -> SceneLayout:
-    """Строит раскладку сцены из мира, профиля и seed.
+    """Строит раскладку сцены территории из мира, профиля и seed.
 
     Args:
-        world: раздел ``world`` — явные объекты и seed.
-        profile: профиль заказчика; из него берутся параметры ``P_gen``.
+        world: раздел ``world`` — общий seed и сцены по территориям.
+        profile: профиль проекта или одна территория; из неё берутся
+            параметры ``P_gen``.
+        territory_id: какую сцену строить; по умолчанию первую.
         limit: предел числа объектов.
 
     Returns:
         Раскладка с объектами, замечаниями и статистикой. Функция не бросает
         исключений: всё, что мешает построить объект, становится замечанием.
     """
-    values = generation_values(profile)
+    if territory_id is None:
+        scene = world.scene
+    else:
+        found = world.scene_for(territory_id)
+        if found is None:
+            raise ValueError(f"в разделе 'world' нет сцены территории {territory_id!r}")
+        scene = found
+    values = generation_values(profile, territory_id=scene.territory_id)
     rng = random.Random(_stable_seed(world.seed, world.world_id))
     layout = SceneLayout(seed=world.seed, limit=limit, generation=values)
 
-    size_x, size_y = world.terrain.size_m
-    elevation_low, elevation_high = world.terrain.elevation_m
+    size_x, size_y = scene.terrain.size_m
+    elevation_low, elevation_high = scene.terrain.elevation_m
     height_range = max(0.0, float(elevation_high) - float(elevation_low))
 
     layout.objects.append(
@@ -242,12 +294,12 @@ def build_layout(
         )
     )
     layout.objects.extend(_build_hills(rng, size_x, size_y, elevation_low, height_range))
-    zones = _build_zones(world, values, rng, elevation_low, layout)
+    zones = _build_zones(scene, values, rng, elevation_low, layout)
     layout.objects.extend(zones)
-    layout.objects.extend(_build_buildings(world, values, rng, zones, elevation_low, layout))
-    layout.objects.extend(_build_equipment(world, values, rng, zones, elevation_low, layout))
-    layout.objects.extend(_build_trees(world, values, rng, size_x, size_y, elevation_low))
-    layout.objects.extend(_build_water(world, values, rng, size_x, size_y, elevation_low))
+    layout.objects.extend(_build_buildings(scene, values, rng, zones, elevation_low, layout))
+    layout.objects.extend(_build_equipment(scene, values, rng, zones, elevation_low, layout))
+    layout.objects.extend(_build_trees(scene, values, rng, size_x, size_y, elevation_low))
+    layout.objects.extend(_build_water(scene, values, rng, size_x, size_y, elevation_low))
 
     if len(layout.objects) > limit:
         layout.truncated = len(layout.objects) - limit
@@ -295,7 +347,7 @@ def _build_hills(
 
 
 def _build_zones(
-    world: WorldSection,
+    world: WorldScene,
     values: dict[str, Any],
     rng: random.Random,
     elevation_low: float,
@@ -348,7 +400,7 @@ def _build_zones(
 
 
 def _build_buildings(
-    world: WorldSection,
+    world: WorldScene,
     values: dict[str, Any],
     rng: random.Random,
     zones: list[SceneObject],
@@ -411,7 +463,7 @@ def _build_buildings(
 
 
 def _build_equipment(
-    world: WorldSection,
+    world: WorldScene,
     values: dict[str, Any],
     rng: random.Random,
     zones: list[SceneObject],
@@ -489,7 +541,7 @@ def _equipment_classes(values: dict[str, Any]) -> list[str]:
 
 
 def _build_trees(
-    world: WorldSection,
+    world: WorldScene,
     values: dict[str, Any],
     rng: random.Random,
     size_x: float,
@@ -541,7 +593,7 @@ def _build_trees(
 
 
 def _build_water(
-    world: WorldSection,
+    world: WorldScene,
     values: dict[str, Any],
     rng: random.Random,
     size_x: float,

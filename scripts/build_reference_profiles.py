@@ -47,7 +47,10 @@ def main() -> int:
         payload = export_profile_payload(section, destination=target, roots=[NDA_DIR])
         target.write_text(dump_profile_export(payload), encoding="utf-8", newline="\n")
         written.append(target)
-        print(f"{code}: {len(section.parameters)} параметров → {target.relative_to(ROOT)}")
+        print(
+            f"{code}: {section.parameter_count} параметров,"
+            f" территорий {len(section.territories)} → {target.relative_to(ROOT)}"
+        )
     return 0 if written else 1
 
 

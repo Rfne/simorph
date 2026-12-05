@@ -77,6 +77,22 @@ def compute_hash(document: ProjectDocument) -> str:
     return f"{HASH_PREFIX}{digest}"
 
 
+def payload_hash(payload: dict[str, Any]) -> str:
+    """sha256 канонического JSON сырого словаря.
+
+    Нужен для проверки неизменности golden-файлов прошлых версий: их нельзя
+    разобрать текущей моделью, но канонический вид словаря остаётся тем же.
+    """
+    text = json.dumps(
+        payload,
+        ensure_ascii=False,
+        allow_nan=False,
+        sort_keys=True,
+        separators=(",", ":"),
+    )
+    return f"{HASH_PREFIX}{hashlib.sha256(text.encode('utf-8')).hexdigest()}"
+
+
 def dump_document(document: ProjectDocument) -> str:
     """Читаемый вид для файла: сортировка ключей, отступ 2, ``\\n`` в конце."""
     return (

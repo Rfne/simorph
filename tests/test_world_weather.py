@@ -9,12 +9,13 @@ from simorph.core.world import weather_state
 
 def _world(project_document, *, speed=5.0, cloudiness=0.0, gust="dryden"):
     world = project_document.world
-    return world.model_copy(
+    scene = world.scene.model_copy(
         update={
             "wind": world.wind.model_copy(update={"speed_mps": speed, "gust_model": gust}),
             "lighting": world.lighting.model_copy(update={"cloudiness": cloudiness}),
         }
     )
+    return world.model_copy(update={"scenes": [scene, *world.scenes[1:]]})
 
 
 def test_amplitude_grows_with_wind(project_document) -> None:
@@ -80,7 +81,10 @@ def test_particles_count_follows_kind_and_clouds(project_document) -> None:
 
 def test_wind_vector_uses_direction(project_document) -> None:
     world = _world(project_document, speed=4.0)
-    world = world.model_copy(update={"wind": world.wind.model_copy(update={"direction_deg": 90.0})})
+    scene = world.scene.model_copy(
+        update={"wind": world.wind.model_copy(update={"direction_deg": 90.0})}
+    )
+    world = world.model_copy(update={"scenes": [scene, *world.scenes[1:]]})
 
     vector = weather_state(world).wind_vector
 

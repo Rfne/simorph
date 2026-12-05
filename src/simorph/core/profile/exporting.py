@@ -1,4 +1,4 @@
-"""Экспорт профиля: версия, хэш и отсутствие абсолютных путей (T3-07).
+"""Экспорт профиля: версия, хэш и отсутствие абсолютных путей (T3-07, T13-04).
 
 Экспортированный профиль должен открываться на другой машине, поэтому:
 
@@ -9,8 +9,10 @@
 - неизвестные поля, сохранённые при импорте, возвращаются на прежнее место,
   поэтому обмен с заказчиком не теряет его колонки.
 
-Хэш считается по каноническому JSON профиля (сортировка ключей, без
-пробелов) — так же, как хэш проекта, и не зависит от форматирования файла.
+Хэш считается по каноническому JSON профиля: территории упорядочены по
+``territory_id``, параметры — по ``id``, а признаки исключения не входят
+в хэш. Поэтому перестановка файлов импорта и исключение территории не
+меняют sha256 (FR-PRF-16, G13-03).
 """
 
 from __future__ import annotations
@@ -35,7 +37,14 @@ __all__ = [
 ]
 
 #: Версия формата обёртки экспорта.
-PROFILE_EXPORT_VERSION: Final = "1.0"
+PROFILE_EXPORT_VERSION: Final = "1.1"
+
+#: Признаки исключения территории: в хэш профиля не входят (T13-04).
+_EXCLUSION_FIELDS: Final[tuple[str, ...]] = (
+    "excluded",
+    "excluded_at",
+    "exclusion_reason",
+)
 
 #: Абсолютный путь Windows (``C:\``, ``D:/``) или POSIX (``/``).
 _ABSOLUTE_PATH = re.compile(r"^(?:[A-Za-z]:[\\/]|/)")
@@ -73,10 +82,36 @@ def _merge_extra(payload: dict[str, Any]) -> dict[str, Any]:
 def profile_payload(section: ProfileSection, *, sanitize: bool = True) -> dict[str, Any]:
     """JSON-представление профиля без служебной обёртки."""
     raw = section.model_dump(mode="json", by_alias=True)
-    parameters = [_merge_extra(item) for item in raw.get("parameters", [])]
-    raw["parameters"] = parameters
+    raw["customer"] = _merge_extra(raw.get("customer", {}))
+    territories: list[dict[str, Any]] = []
+    for item in raw.get("territories", []):
+        territory = dict(item)
+        territory["parameters"] = [
+            _merge_extra(parameter) for parameter in territory.get("parameters", [])
+        ]
+        territories.append(_merge_extra(territory))
+    raw["territories"] = territories
     merged = _merge_extra(raw)
     return sanitize_paths(merged) if sanitize else merged
+
+
+def _canonical_profile(section: ProfileSection) -> dict[str, Any]:
+    """Канонизация для хэша: порядок и признаки исключения не влияют."""
+    payload = profile_payload(section, sanitize=False)
+    territories: list[dict[str, Any]] = []
+    for item in payload.get("territories", []):
+        territory = {key: value for key, value in item.items() if key not in _EXCLUSION_FIELDS}
+        parameters = sorted(
+            territory.get("parameters", []),
+            key=lambda parameter: str(parameter.get("id", "")),
+        )
+        territory["parameters"] = parameters
+        territories.append(territory)
+    payload["territories"] = sorted(
+        territories,
+        key=lambda territory: str(territory.get("territory_id", "")),
+    )
+    return payload
 
 
 def _canonical_text(payload: dict[str, Any]) -> str:
@@ -91,7 +126,9 @@ def _canonical_text(payload: dict[str, Any]) -> str:
 
 def profile_hash(section: ProfileSection) -> str:
     """sha256 канонического JSON профиля."""
-    digest = hashlib.sha256(_canonical_text(profile_payload(section)).encode("utf-8")).hexdigest()
+    digest = hashlib.sha256(
+        _canonical_text(_canonical_profile(section)).encode("utf-8")
+    ).hexdigest()
     return f"{HASH_PREFIX}{digest}"
 
 

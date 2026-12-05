@@ -5,15 +5,33 @@ from __future__ import annotations
 import pytest
 
 from simorph.core.factory import new_project
-from simorph.core.models.profile import ProfileParameter, ProfileSection
+from simorph.core.models.profile import (
+    CustomerSection,
+    ProfileParameter,
+    ProfileSection,
+    TerritorySection,
+)
 from simorph.core.models.project import ProjectDocument
 from simorph.core.profile import completeness, project_profile
 from simorph.core.schema_version import CURRENT_VERSION
 from simorph.core.validation import validate_document
 
+#: Путь к параметру первой территории: префикс замечаний проекции.
+_PREFIX = "profile.territories.0.parameters"
+
 
 def _section(*parameters: ProfileParameter) -> ProfileSection:
-    return ProfileSection(schema_version=CURRENT_VERSION, parameters=list(parameters))
+    return ProfileSection(
+        schema_version=CURRENT_VERSION,
+        customer=CustomerSection(display_name="Тест"),
+        territories=[
+            TerritorySection(
+                territory_id="T-01",
+                display_name="Территория 1",
+                parameters=list(parameters),
+            )
+        ],
+    )
 
 
 def _parameter(**fields: object) -> ProfileParameter:
@@ -39,7 +57,7 @@ def test_unmarked_class_blocks_projection() -> None:
 
     assert not projection.ready
     assert projection.vectors["P_gen"] == []
-    assert projection.issues[0].path == "profile.parameters.0.class"
+    assert projection.issues[0].path == f"{_PREFIX}.0.class"
     assert projection.uncovered[0].reason == "класс не указан"
 
 
@@ -47,7 +65,7 @@ def test_class_c_without_target_blocks_projection() -> None:
     projection = project_profile(_section(_parameter(klass="C")))
 
     assert not projection.ready
-    assert projection.issues[0].path == "profile.parameters.0.target"
+    assert projection.issues[0].path == f"{_PREFIX}.0.target"
 
 
 def test_class_e_without_target_blocks_projection() -> None:
@@ -79,7 +97,7 @@ def test_parameter_without_keys_is_a_warning() -> None:
     assert projection.ready
     assert projection.counts()["P_gen"] == 1
     assert projection.issues[0].severity == "warning"
-    assert projection.issues[0].path == "profile.parameters.0.projection"
+    assert projection.issues[0].path == f"{_PREFIX}.0.projection"
 
 
 def test_range_parameter_projects_as_pair() -> None:
@@ -124,7 +142,7 @@ def test_validation_warns_about_unmarked_class(project_document: ProjectDocument
     issues = [item for item in validate_document(document) if item.path.startswith("profile.")]
 
     assert len(issues) == 1
-    assert issues[0].path == "profile.parameters.0.class"
+    assert issues[0].path == f"{_PREFIX}.0.class"
     assert issues[0].severity == "warning"
 
 
@@ -145,8 +163,9 @@ def test_validation_accepts_allowed_targets(
 
 def test_new_project_profile_is_valid(project_document: ProjectDocument) -> None:
     section = new_project("test", seed=1).profile
+    parameters = [item for territory in section.territories for item in territory.parameters]
 
-    assert section.parameters
-    assert {parameter.klass for parameter in section.parameters} == {"N"}
+    assert parameters
+    assert {parameter.klass for parameter in parameters} == {"N"}
     assert completeness(section).ready
     assert project_profile(section).ready

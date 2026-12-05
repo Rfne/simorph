@@ -15,9 +15,9 @@ from dataclasses import dataclass
 from fractions import Fraction
 from typing import Any, Final
 
-from simorph.core.models.profile import ProfileSection
+from simorph.core.models.profile import ProfileParameter, ProfileSection, TerritorySection
 
-__all__ = ["CLASS_TITLES", "Completeness", "completeness"]
+__all__ = ["CLASS_TITLES", "Completeness", "completeness", "territory_completeness"]
 
 #: Подписи классов в отчётах.
 CLASS_TITLES: Final[dict[str, str]] = {
@@ -81,17 +81,17 @@ class Completeness:
         }
 
 
-def completeness(section: ProfileSection) -> Completeness:
-    """Считает κ и κ+ по разметке классов."""
+def _metrics(parameters: list[ProfileParameter]) -> Completeness:
+    """Считает κ и κ+ по одному набору параметров."""
     by_class: dict[str, int] = {"C": 0, "E": 0, "M": 0, "N": 0}
     unmarked = 0
-    for parameter in section.parameters:
+    for parameter in parameters:
         if parameter.klass is None:
             unmarked += 1
             continue
         by_class[parameter.klass] = by_class.get(parameter.klass, 0) + 1
 
-    total = len(section.parameters)
+    total = len(parameters)
     if total == 0:
         return Completeness(
             total=0,
@@ -112,3 +112,18 @@ def completeness(section: ProfileSection) -> Completeness:
         kappa_count=kappa_count,
         kappa_plus_count=kappa_plus_count,
     )
+
+
+def territory_completeness(territory: TerritorySection) -> Completeness:
+    """κ и κ+ одной территории."""
+    return _metrics(territory.parameters)
+
+
+def completeness(section: ProfileSection) -> Completeness:
+    """Считает κ и κ+ по неисключённым территориям профиля."""
+    parameters = [
+        parameter
+        for territory in section.active_territories()
+        for parameter in territory.parameters
+    ]
+    return _metrics(parameters)

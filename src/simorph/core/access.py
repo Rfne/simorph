@@ -59,6 +59,11 @@ def _navigate_live(current: Any, part: str, *, path: str) -> Any:
         for name, info in type(current).model_fields.items():
             if (info.alias or name) == part:
                 return getattr(current, name)
+        # Вычисляемые свойства (``world.terrain`` — первая сцена) читаются,
+        # но не пишутся: запись идёт по полному пути ``world.scenes.0.…``.
+        attribute = getattr(type(current), part, None)
+        if isinstance(attribute, property):
+            return getattr(current, part)
         raise ProjectError(f"{path}: поле {part!r} отсутствует")
     if isinstance(current, (list, tuple)):
         try:

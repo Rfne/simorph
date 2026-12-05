@@ -55,15 +55,15 @@ def test_metrics_match_reference(editor: ProfileEditor) -> None:
 @pytest.mark.ui
 def test_apply_valid_json_updates_document(editor: ProfileEditor, store: DocumentStore) -> None:
     payload = json.loads(editor.editor.toPlainText())
-    payload["customer"] = "АО «Новый»"
+    payload["customer"]["display_name"] = "АО «Новый»"
     _set_json(editor, payload)
 
     assert editor.apply_text()
-    assert store.document.profile.customer == "АО «Новый»"
+    assert store.document.profile.customer.display_name == "АО «Новый»"
     assert store.stack.count() == 1
 
     store.undo()
-    assert store.document.profile.customer != "АО «Новый»"
+    assert store.document.profile.customer.display_name != "АО «Новый»"
 
 
 @pytest.mark.ui
@@ -89,11 +89,18 @@ def test_unknown_fields_are_reported(editor: ProfileEditor) -> None:
 def test_class_combo_writes_document(
     qtbot: object, project_document: ProjectDocument, isolated_settings: ApplicationSettings
 ) -> None:
-    from simorph.core.models.profile import ProfileSection
+    from simorph.core.models.profile import CustomerSection, ProfileSection, TerritorySection
 
     section = ProfileSection(
         schema_version=CURRENT_VERSION,
-        parameters=[{"id": "П-06", "value": 1.0, "block": "B"}],
+        customer=CustomerSection(display_name="Тест"),
+        territories=[
+            TerritorySection(
+                territory_id="T-01",
+                display_name="Территория 1",
+                parameters=[{"id": "П-06", "value": 1.0, "block": "B"}],
+            )
+        ],
     )
     store = DocumentStore(project_document.model_copy(update={"profile": section}))
     created = ProfileEditor(store, isolated_settings)
@@ -103,9 +110,9 @@ def test_class_combo_writes_document(
     assert isinstance(combo, QComboBox)
     combo.setCurrentIndex(combo.findData("C"))
 
-    assert store.document.profile.parameters[0].klass == "C"
+    assert store.document.profile.territories[0].parameters[0].klass == "C"
     store.undo()
-    assert store.document.profile.parameters[0].klass is None
+    assert store.document.profile.territories[0].parameters[0].klass is None
 
 
 @pytest.mark.ui
@@ -115,9 +122,9 @@ def test_export_writes_envelope(editor: ProfileEditor, tmp_path: Path) -> None:
     assert editor.export_file(target)
 
     payload = json.loads(target.read_text(encoding="utf-8"))
-    assert payload["export_version"] == "1.0"
+    assert payload["export_version"] == "1.1"
     assert payload["hash"].startswith("sha256:")
-    assert len(payload["profile"]["parameters"]) == 75
+    assert len(payload["profile"]["territories"][0]["parameters"]) == 75
 
 
 @pytest.mark.ui
@@ -158,7 +165,7 @@ def test_import_reads_file_and_applies(
     )
 
     assert editor.import_file(source)
-    assert store.document.profile.customer == "Импорт"
+    assert store.document.profile.customer.display_name == "Импорт"
     assert [item.name for item in editor.unknown_fields] == ["owner"]
 
 

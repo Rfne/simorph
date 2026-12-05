@@ -16,7 +16,7 @@ import math
 from dataclasses import dataclass
 from typing import Final, Literal
 
-from simorph.core.models.world import WorldSection
+from simorph.core.models.world import WorldScene, WorldSection
 
 __all__ = [
     "Precipitation",
@@ -90,6 +90,7 @@ class WeatherState:
 def weather_state(
     world: WorldSection,
     *,
+    scene: WorldScene | None = None,
     precipitation: Precipitation | None = None,
     vibrations: bool = True,
 ) -> WeatherState:
@@ -97,9 +98,11 @@ def weather_state(
 
     Осадки по умолчанию выводятся из облачности: ясно — нет, пасмурно —
     дождь. Амплитуда колебаний растёт со скоростью ветра и порывами.
+    ``scene`` задаёт сцену территории; без него берётся первая сцена.
     """
-    wind = world.wind
-    cloudiness = float(world.lighting.cloudiness)
+    target = scene if scene is not None else world.scene
+    wind = target.wind
+    cloudiness = float(target.lighting.cloudiness)
     kind: Precipitation = precipitation or ("none" if cloudiness < 0.25 else "rain")
     amplitude = 0.0
     if vibrations and wind.speed_mps > 0.0:

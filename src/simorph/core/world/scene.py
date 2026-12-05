@@ -24,7 +24,7 @@ from typing import Any, Literal
 
 from simorph.core.issues import IssueCode, Severity, issue
 from simorph.core.models.profile import ProfileSection
-from simorph.core.models.world import WorldSection
+from simorph.core.models.world import WorldScene, WorldSection
 from simorph.core.world.camera import CameraPose, CameraSpec, OrbitCamera
 from simorph.core.world.ground_truth import GroundTruth, bbox_corners
 from simorph.core.world.layout import MAX_OBJECTS, SceneLayout, build_layout
@@ -74,17 +74,30 @@ class SceneStats:
 class Scene:
     """Сцена мира: раскладка, тела PyBullet, свет и погода."""
 
+    @staticmethod
+    def _select_scene(world: WorldSection, territory_id: str | None) -> WorldScene:
+        """Сцена территории; без территории — первая, иначе ошибка."""
+        if territory_id is None:
+            return world.scene
+        scene = world.scene_for(territory_id)
+        if scene is None:
+            raise ValueError(f"в разделе 'world' нет сцены территории {territory_id!r}")
+        return scene
+
     def __init__(
         self,
         world: WorldSection,
         profile: ProfileSection | None = None,
         *,
+        territory_id: str | None = None,
         limit: int = MAX_OBJECTS,
         renderer: BulletRenderer | None = None,
         layout: SceneLayout | None = None,
     ) -> None:
         self._world = world
         self._profile = profile
+        self._territory_id = territory_id
+        self._scene = self._select_scene(world, territory_id)
         self._limit = limit
         self._renderer = renderer if renderer is not None else BulletRenderer()
         self._owns_renderer = renderer is None
@@ -95,8 +108,8 @@ class Scene:
         self._realism = True
         self._vibrations = True
         self._hour: float | None = None
-        self._sun = sun_state(world.lighting)
-        self._weather = weather_state(world, vibrations=True)
+        self._sun = sun_state(self._scene.lighting)
+        self._weather = weather_state(self._world, scene=self._scene, vibrations=True)
         self._time = 0.0
 
     # --- сборка ---------------------------------------------------------
@@ -137,14 +150,23 @@ class Scene:
         self._build_seconds = time.perf_counter() - started
         return self.stats
 
-    def rebuild(self, world: WorldSection, profile: ProfileSection | None = None) -> SceneStats:
+    def rebuild(
+        self,
+        world: WorldSection,
+        profile: ProfileSection | None = None,
+        *,
+        territory_id: str | None = None,
+    ) -> SceneStats:
         """Пересобирает сцену под новый документ (правка проекта в UI)."""
         self._world = world
         self._profile = profile
+        if territory_id is not None:
+            self._territory_id = territory_id
+        self._scene = self._select_scene(self._world, self._territory_id)
         self._layout = None
         self._hour = None
-        self._sun = sun_state(world.lighting)
-        self._weather = weather_state(world, vibrations=self._vibrations)
+        self._sun = sun_state(self._scene.lighting)
+        self._weather = weather_state(world, scene=self._scene, vibrations=self._vibrations)
         return self.build()
 
     def reset(self) -> SceneStats:
@@ -156,9 +178,19 @@ class Scene:
     # --- состояние ------------------------------------------------------
 
     @property
+    def territory_id(self) -> str:
+        """Территория, к которой привязана сцена."""
+        return self._scene.territory_id
+
+    @property
     def layout(self) -> SceneLayout:
         if self._layout is None:
-            self._layout = build_layout(self._world, self._profile, limit=self._limit)
+            self._layout = build_layout(
+                self._world,
+                self._profile,
+                territory_id=self._scene.territory_id,
+                limit=self._limit,
+            )
         return self._layout
 
     @property
@@ -213,6 +245,7 @@ class Scene:
         self._vibrations = bool(enabled)
         self._weather = weather_state(
             self._world,
+            scene=self._scene,
             precipitation=self._weather.precipitation,
             vibrations=self._vibrations,
         )
@@ -221,6 +254,7 @@ class Scene:
         """Вид осадков: визуальный слой поверх кадра."""
         self._weather = weather_state(
             self._world,
+            scene=self._scene,
             precipitation=kind,
             vibrations=self._vibrations,
         )
@@ -229,10 +263,10 @@ class Scene:
         """Время суток для предпросмотра; ``None`` — вернуть освещение мира."""
         self._hour = hour
         if hour is None:
-            self._sun = sun_state(self._world.lighting)
+            self._sun = sun_state(self._scene.lighting)
         else:
             self._sun = sun_state(
-                lighting_for_hour(hour, cloudiness=self._world.lighting.cloudiness)
+                lighting_for_hour(hour, cloudiness=self._scene.lighting.cloudiness)
             )
         if not self.interrupted:
             self._renderer.set_lighting(self._sun, realism=self._realism)
@@ -306,6 +340,8 @@ class Scene:
         meta = {
             "world_id": self._world.world_id,
             "seed": self._world.seed,
+            "scene_id": self._scene.scene_id,
+            "territory_id": self._scene.territory_id,
             "camera": camera.to_dict(),
             "pose": self.preview_pose(camera).to_dict(),
             "sensor": target_spec.to_dict(),

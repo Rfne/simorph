@@ -40,47 +40,81 @@ def _duplicates(pairs: Sequence[tuple[str, str]]) -> list[Issue]:
     return issues
 
 
-def _check_world(document: ProjectDocument) -> list[Issue]:
-    world = document.world
+def _check_scene(scene: Any, prefix: str) -> list[Issue]:
+    """Уникальность идентификаторов и ссылки внутри одной сцены."""
     issues: list[Issue] = []
-    issues += _duplicates([(f"world.zones.{i}.id", zone.id) for i, zone in enumerate(world.zones)])
     issues += _duplicates(
-        [(f"world.buildings.{i}.id", item.id) for i, item in enumerate(world.buildings)]
+        [(f"{prefix}.zones.{i}.id", zone.id) for i, zone in enumerate(scene.zones)]
     )
     issues += _duplicates(
-        [(f"world.equipment.{i}.id", item.id) for i, item in enumerate(world.equipment)]
+        [(f"{prefix}.buildings.{i}.id", item.id) for i, item in enumerate(scene.buildings)]
     )
-    issues += _duplicates([(f"world.trees.{i}.id", item.id) for i, item in enumerate(world.trees)])
-    issues += _duplicates([(f"world.water.{i}.id", item.id) for i, item in enumerate(world.water)])
+    issues += _duplicates(
+        [(f"{prefix}.equipment.{i}.id", item.id) for i, item in enumerate(scene.equipment)]
+    )
+    issues += _duplicates(
+        [(f"{prefix}.trees.{i}.id", item.id) for i, item in enumerate(scene.trees)]
+    )
+    issues += _duplicates(
+        [(f"{prefix}.water.{i}.id", item.id) for i, item in enumerate(scene.water)]
+    )
 
-    zone_ids = {zone.id for zone in world.zones}
-    for index, building in enumerate(world.buildings):
+    zone_ids = {zone.id for zone in scene.zones}
+    for index, building in enumerate(scene.buildings):
         if building.zone not in zone_ids:
             issues.append(
                 issue(
                     IssueCode.DANGLING_REFERENCE,
-                    f"world.buildings.{index}.zone",
-                    f"зона {building.zone!r} не найдена в world.zones",
+                    f"{prefix}.buildings.{index}.zone",
+                    f"зона {building.zone!r} не найдена в {prefix}.zones",
                 )
             )
 
-    if world.terrain.size_m[0] <= 0 or world.terrain.size_m[1] <= 0:
+    if scene.terrain.size_m[0] <= 0 or scene.terrain.size_m[1] <= 0:
         issues.append(
             issue(
                 IssueCode.INVALID_RANGE,
-                "world.terrain.size_m",
+                f"{prefix}.terrain.size_m",
                 "размер участка должен быть положительным",
             )
         )
-    low, high = world.terrain.elevation_m
+    low, high = scene.terrain.elevation_m
     if low > high:
         issues.append(
             issue(
                 IssueCode.INVALID_RANGE,
-                "world.terrain.elevation_m",
+                f"{prefix}.terrain.elevation_m",
                 "нижняя отметка рельефа выше верхней",
             )
         )
+    return issues
+
+
+def _check_world(document: ProjectDocument) -> list[Issue]:
+    world = document.world
+    issues: list[Issue] = []
+    issues += _duplicates(
+        [(f"world.scenes.{i}.scene_id", item.scene_id) for i, item in enumerate(world.scenes)]
+    )
+    issues += _duplicates(
+        [
+            (f"world.scenes.{i}.territory_id", item.territory_id)
+            for i, item in enumerate(world.scenes)
+        ]
+    )
+
+    territory_ids = {item.territory_id for item in document.profile.territories}
+    for index, scene in enumerate(world.scenes):
+        prefix = f"world.scenes.{index}"
+        if scene.territory_id not in territory_ids:
+            issues.append(
+                issue(
+                    IssueCode.DANGLING_REFERENCE,
+                    f"{prefix}.territory_id",
+                    f"территория {scene.territory_id!r} не найдена в profile.territories",
+                )
+            )
+        issues += _check_scene(scene, prefix)
     return issues
 
 
@@ -204,8 +238,8 @@ def check_document(document: ProjectDocument) -> list[Issue]:
     )
     issues += _duplicates(
         [
-            (f"profile.parameters.{i}.id", item.id)
-            for i, item in enumerate(document.profile.parameters)
+            (f"profile.territories.{i}.territory_id", item.territory_id)
+            for i, item in enumerate(document.profile.territories)
         ]
     )
 
@@ -216,8 +250,23 @@ def check_document(document: ProjectDocument) -> list[Issue]:
     issues += _check_pipelines(document)
     issues += _check_reports(document)
 
-    for index, parameter in enumerate(document.profile.parameters):
-        issues += _check_profile_parameter(index, parameter)
+    issues += _check_profile(document)
+    return issues
+
+
+def _check_profile(document: ProjectDocument) -> list[Issue]:
+    """Уникальность параметров внутри территории и согласованность классов."""
+    issues: list[Issue] = []
+    for territory_index, territory in enumerate(document.profile.territories):
+        prefix = f"profile.territories.{territory_index}"
+        issues += _duplicates(
+            [
+                (f"{prefix}.parameters.{i}.id", item.id)
+                for i, item in enumerate(territory.parameters)
+            ]
+        )
+        for index, parameter in enumerate(territory.parameters):
+            issues += _check_profile_parameter(f"{prefix}.parameters.{index}", parameter)
     return issues
 
 
@@ -229,13 +278,12 @@ _TARGETS_BY_CLASS: dict[str, tuple[str, ...]] = {
 }
 
 
-def _check_profile_parameter(index: int, parameter: Any) -> list[Issue]:
+def _check_profile_parameter(prefix: str, parameter: Any) -> list[Issue]:
     """Согласованность класса, целевого вектора и ключей проекции.
 
     Незаполненный класс — предупреждение, а не ошибка: профиль можно
     сохранить и дополнить, но проекция такого профиля запрещена (T3-03).
     """
-    prefix = f"profile.parameters.{index}"
     issues: list[Issue] = []
     if parameter.klass is None:
         issues.append(

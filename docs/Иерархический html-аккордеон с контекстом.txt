@@ -1,0 +1,265 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>JSON Tree Viewer with Context Background</title>
+    <style>
+        /* Базовые настройки */
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background-color: #ffffff;
+            margin: 20px;
+            color: white;
+        }
+
+        .json-tree {
+            list-style-type: none;
+            padding-left: 0;
+            width: fit-content;
+            min-width: 350px;
+            border-radius: 4px;
+            overflow: hidden; /* Чтобы скругления работали на краях */
+            box-shadow: 0 4px 6px rgba(0,0,0,0.1);
+        }
+
+        /* Общие стили узлов */
+        .node-item {
+            cursor: pointer;
+            user-select: none;
+            position: relative; /* Важно для позиционирования псевдоэлементов детей */
+        }
+
+        .node-header {
+            display: flex;
+            align-items: center;
+            padding: 10px 12px;
+            transition: background-color 0.2s ease;
+            position: relative;
+            z-index: 2; /* Заголовок всегда поверх фона детей */
+        }
+
+        .toggle-icon {
+            display: inline-block;
+            width: 16px;
+            height: 16px;
+            text-align: center;
+            line-height: 16px;
+            margin-right: 8px;
+            font-size: 10px;
+            transform-origin: center;
+            transition: transform 0.2s ease;
+            opacity: 0.7;
+        }
+
+        /* Символ треугольника */
+        .collapsed > .node-header > .toggle-icon::after {
+            content: "▶";
+        }
+        
+        .expanded > .node-header > .toggle-icon {
+            transform: rotate(90deg);
+        }
+        .expanded > .node-header > .toggle-icon::after {
+            content: "▶"; /* Оставляем тот же символ, просто поворачиваем */
+        }
+
+        .leaf-node .toggle-icon {
+            visibility: hidden;
+        }
+
+        .node-label {
+            font-weight: 600;
+            letter-spacing: 0.5px;
+        }
+
+        .node-value {
+            margin-left: auto;
+            opacity: 0.8;
+            font-weight: normal;
+            font-size: 0.9em;
+        }
+
+        /* --- КОНТЕЙНЕР ДЕТЕЙ И ФОНОВЫЕ ПОЛОСЫ --- */
+        
+        .children-list {
+            display: none;
+            padding-left: 24px; /* Ширина полосы фона = этому значению */
+            list-style-type: none;
+            position: relative;
+            margin-top: -1px; /* Убираем зазор между header и children */
+        }
+
+        .expanded > .children-list {
+            display: block;
+        }
+
+        /* Псевдоэлемент, создающий цветную полосу слева от детей */
+        .children-list::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            bottom: 0;
+            width: 24px; /* Совпадает с padding-left у .children-list */
+            z-index: 1; /* Под заголовками, но над фоном страницы */
+            transition: background-color 0.2s ease;
+        }
+
+        /* --- ЦВЕТОВАЯ ИЕРАХИЯ --- */
+        
+        /* Уровень 0: Profile (Насыщенный синий) */
+        .level-0 > .node-header {
+            background-color: #002b5e; /* Темно-синий */
+        }
+        .level-0:hover > .node-header {
+            background-color: #003d80;
+        }
+        /* Фон полосы для детей Level 0 */
+        .level-0 > .children-list::before {
+            background-color: #002b5e; 
+        }
+
+        /* Уровень 1: Category (Средний синий) */
+        .level-1 > .node-header {
+            background-color: #0056b3;
+        }
+        .level-1:hover > .node-header {
+            background-color: #0066cc;
+        }
+        /* Фон полосы для детей Level 1 */
+        .level-1 > .children-list::before {
+            background-color: #0056b3;
+        }
+
+        /* Уровень 2: Element (Светлый синий) */
+        .level-2 > .node-header {
+            background-color: #337ab7;
+        }
+        .level-2:hover > .node-header {
+            background-color: #4a8bcf;
+        }
+        /* Фон полосы для детей Level 2 */
+        .level-2 > .children-list::before {
+            background-color: #337ab7;
+        }
+        
+        /* Уровень 3+: Для глубины можно сделать еще светлее или серый, 
+           но по ТЗ остановимся на уровне 2 как leaf-like стиле, 
+           хотя технически они могут быть ветвями. 
+           Здесь используем стиль level-2 для всех глубоких узлов */
+        .level-deep > .node-header {
+            background-color: #5c9bd6;
+        }
+        .level-deep > .children-list::before {
+            background-color: #5c9bd6;
+        }
+
+    </style>
+</head>
+<body>
+
+    <ul id="root-tree" class="json-tree"></ul>
+
+    <script>
+        const data = {
+            profile: {
+                category1: {
+                    element1: "value_a",
+                    element2: "value_b",
+                    element3: {
+                        nested_item: "deep_value" // Пример deeper nesting
+                    }
+                },
+                category2: {
+                    sub_element_1: "data_x",
+                    sub_element_2: "data_y"
+                },
+                category3: [
+                    "item_1",
+                    "item_2"
+                ]
+            }
+        };
+
+        /**
+         * Рекурсивная функция создания DOM-узлов
+         */
+        function createNode(obj, key, depth) {
+            const li = document.createElement('li');
+            
+            const isArray = Array.isArray(obj);
+            const isObject = typeof obj === 'object' && obj !== null && !isArray;
+            const hasChildren = isArray || isObject;
+
+            // Определение класса уровня для стилей
+            let levelClass = '';
+            if (depth === 0) levelClass = 'level-0';
+            else if (depth === 1) levelClass = 'level-1';
+            else if (depth === 2) levelClass = 'level-2';
+            else levelClass = 'level-deep'; // Для всего, что глубже 2
+            
+            li.className = `${hasChildren ? '' : 'leaf-node'} ${levelClass}`;
+
+            // Шапка строки
+            const headerDiv = document.createElement('div');
+            headerDiv.className = 'node-header';
+
+            const iconSpan = document.createElement('span');
+            iconSpan.className = 'toggle-icon';
+            headerDiv.appendChild(iconSpan);
+
+            const labelSpan = document.createElement('span');
+            labelSpan.className = 'node-label';
+            labelSpan.textContent = key;
+            headerDiv.appendChild(labelSpan);
+
+            li.appendChild(headerDiv);
+
+            if (!hasChildren) {
+                const valueSpan = document.createElement('span');
+                valueSpan.className = 'node-value';
+                valueSpan.textContent = String(obj);
+                headerDiv.appendChild(valueSpan);
+                return li;
+            }
+
+            // Контейнер детей
+            const childrenUl = document.createElement('ul');
+            childrenUl.className = 'children-list';
+
+            if (isObject) {
+                for (const childKey in obj) {
+                    if (obj.hasOwnProperty(childKey)) {
+                        const childLi = createNode(obj[childKey], childKey, depth + 1);
+                        childrenUl.appendChild(childLi);
+                    }
+                }
+            } else if (isArray) {
+                obj.forEach((item, index) => {
+                    const childLi = createNode(item, `[${index}]`, depth + 1);
+                    childrenUl.appendChild(childLi);
+                });
+            }
+
+            li.appendChild(childrenUl);
+
+            // Логика клика
+            headerDiv.addEventListener('click', () => {
+                li.classList.toggle('expanded');
+                li.classList.toggle('collapsed');
+            });
+
+            li.classList.add('collapsed');
+
+            return li;
+        }
+
+        window.onload = () => {
+            const rootContainer = document.getElementById('root-tree');
+            const rootNode = createNode(data.profile, 'profile', 0);
+            rootContainer.appendChild(rootNode);
+        };
+    </script>
+</body>
+</html>

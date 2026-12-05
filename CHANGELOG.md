@@ -5,6 +5,67 @@
 
 ## [Unreleased]
 
+## [0.14.0] — 2026-12-05
+
+Этап 13 «Модель профиля-территорий и миграция» (Addendum A).
+
+### Добавлено
+
+- `CustomerSection` (`display_name`, `customer_id`, `region`, `inn`, `extra`)
+  и `TerritorySection` (`territory_id`, `display_name`, `asset_type`,
+  `source`, `source_hash`, `excluded`, `excluded_at`, `exclusion_reason`,
+  `parameters`, `extra`); исключение без даты получает текущую, снятие
+  исключения обнуляет дату и причину (`core/models/profile.py`).
+- `ProfileSection` схемы 1.1: `customer` и `territories[]` вместо плоских
+  `customer` и `parameters`; методы `territory(id)`, `active_territories()`
+  и свойство `parameter_count`.
+- `WorldScene` и `WorldSection.scenes[]`: `scene_id`, `territory_id`,
+  `status` (`actual`/`stale`/`missing`), `layout_hash`; `scene_for(id)`
+  и свойства-прокси первой сцены (`core/models/world.py`).
+- Проекция по территории: `project_territory()` с путями
+  `profile.territories.{i}.parameters.{j}.…`, `ProjectionResult.territory_id`
+  и `territories`; сводка `project_profile` считается по неисключённым
+  территориям (`core/profile/projection.py`).
+- Полнота κ/κ+ по территории (`territory_completeness`) и по проекту —
+  только по неисключённым территориям (`core/profile/completeness.py`).
+- Миграция `project 1.0 → 1.1`: плоский профиль превращается в территорию
+  `T-01` с `display_name` из заказчика, мир — в одну сцену `S-01`
+  со статусом `stale`; неизвестные поля не теряются, повторный запуск
+  возвращает `applied = []` (`core/migrations.py`).
+- Актуальность 3D-модели по хэшу раскладки: `layout_hash`,
+  `expected_scene_hash`, `scene_status`, `mark_scene_built`
+  (`core/world/status.py`).
+- Сцены по территориям в мире: `build_layout(..., territory_id=...)`,
+  `Scene(territory_id=...)`, `weather_state(scene=...)`; в снимке появились
+  `scene_id` и `territory_id`.
+- Выбор территории в редакторе профиля: список в тулбаре, таблица и отчёт
+  по выбранной территории (`ui/profile_editor.py`); в статусе сцены —
+  территория (`ui/scene_view.py`).
+- `--territory` у `simorph world build` и `simorph world render`;
+  `simorph profile project` и `simorph profile check` печатают заказчика,
+  число территорий и параметров.
+- Тесты этапа 13 `tests/test_territories.py` (26): схема, проекция и сводка,
+  независимость хэша от порядка и исключения, миграция с `.bak`
+  и идемпотентностью, две сцены и статусы, раскладка по территории.
+- Новый эталон `tests/golden/demo_project_v1_1.json` для схемы 1.1.
+
+### Изменено
+
+- Схема проекта — 1.1 (`CURRENT_VERSION`), 1.0 остаётся в `LEGACY_VERSIONS`
+  и читается миграцией.
+- Экспорт профиля — `export_version` 1.1; хэш считается по каноническому
+  представлению: территории сортируются по `territory_id`, параметры по
+  `id`, поля исключения в хэш не входят (`core/profile/exporting.py`).
+- Импорт профиля прогоняет 1.0 через миграцию и отчитывается по заказчику,
+  территориям и параметрам (`core/profile/importing.py`).
+- Проверка NDA обходит параметры территорий; пути ошибок —
+  `profile.territories.{i}.parameters.{j}.source` (`core/profile/nda.py`).
+- Валидатор проверяет уникальность `scene_id` и `territory_id`, ссылку
+  сцены на территорию профиля и уникальность параметров внутри территории
+  (`core/validation.py`).
+- Эталонные профили перегенерированы в формате 1.1.
+- Версия приложения — 0.14.0.
+
 ## [0.13.0] — 2026-11-24
 
 Этап 11 «Отчёт, дашборд и экспорт на борт».

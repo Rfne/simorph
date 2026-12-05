@@ -1,0 +1,196 @@
+import sys
+import json
+from PyQt6.QtWidgets import QApplication, QMainWindow, QTreeWidget, QTreeWidgetItem, QVBoxLayout, QWidget
+from PyQt6.QtCore import Qt
+from PyQt6.QtGui import QColor, QFont, QPalette
+
+# Пример данных JSON
+DATA = {
+    "profile": {
+        "category1": {
+            "element1": "value_a",
+            "element2": "value_b",
+            "element3": {
+                "nested_item": "deep_value"
+            }
+        },
+        "category2": {
+            "sub_element_1": "data_x",
+            "sub_element_2": "data_y"
+        },
+        "category3": [
+            "item_1",
+            "item_2"
+        ]
+    }
+}
+
+class JsonTreeView(QMainWindow):
+    def __init__(self):
+        super().__init__()
+        self.setWindowTitle("PyQt6 JSON Tree with Context Colors")
+        self.setGeometry(100, 100, 800, 600)
+
+        # Центральный виджет
+        central_widget = QWidget()
+        self.setCentralWidget(central_widget)
+        layout = QVBoxLayout(central_widget)
+        
+        # Виджет дерева
+        self.tree_view = QTreeWidget()
+        self.tree_view.setHeaderHidden(True) # Скрываем заголовок таблицы, если он не нужен
+        
+        # Настройка отступа (indentation)
+        # Это создает физическое пространство слева, которое мы можем использовать для "полосы"
+        self.tree_view.setIndentation(25) 
+        
+        # Отключаем стандартные линии соединения (connectors), если они мешают нашему дизайну
+        # В некоторых версиях Qt это делается через setRootIsDecorated(False) 
+        # или через стиль, но давайте попробуем сначала через QSS.
+        self.tree_view.setRootIsDecorated(True) 
+
+        layout.addWidget(self.tree_view)
+
+        # Загружаем данные
+        self.load_json_to_tree(DATA["profile"], self.tree_view.invisibleRootItem(), 0)
+        
+        # Применяем стили
+        self.apply_styles()
+        
+        # Разворачиваем корень для демонстрации
+        if self.tree_view.topLevelItemCount() > 0:
+             self.tree_view.topLevelItem(0).setExpanded(True)
+
+    def load_json_to_tree(self, data_obj, parent_item, depth):
+        """Рекурсивно добавляет элементы JSON в дерево"""
+        
+        if isinstance(data_obj, dict):
+            for key, value in data_obj.items():
+                item = QTreeWidgetItem(parent_item)
+                item.setText(0, str(key))
+                
+                # Сохраняем глубину в пользовательском свойстве для стилизации
+                item.setData(0, Qt.ItemDataRole.UserRole, depth)
+                
+                if isinstance(value, (dict, list)):
+                    # Это ветка, рекурсивно обрабатываем детей
+                    self.load_json_to_tree(value, item, depth + 1)
+                else:
+                    # Это лист (значение)
+                    item.setText(1, str(value)) # Можно вынести значение во вторую колонку
+                    
+        elif isinstance(data_obj, list):
+            for index, value in enumerate(data_obj):
+                item = QTreeWidgetItem(parent_item)
+                item.setText(0, f"[{index}]")
+                item.setData(0, Qt.ItemDataRole.UserRole, depth)
+                
+                if isinstance(value, (dict, list)):
+                    self.load_json_to_tree(value, item, depth + 1)
+                else:
+                    item.setText(1, str(value))
+
+    def apply_styles(self):
+        """Применяет QSS для достижения эффекта цветных фонов и линий"""
+        
+        # Определяем цвета уровней
+        colors = {
+            0: "#002b5e",  # Насыщенный синий (Profile)
+            1: "#0056b3",  # Средний синий (Category)
+            2: "#337ab7",  # Светлый синий (Element)
+            3: "#5c9bd6",  # Очень светлый (Deep Nested)
+        }
+        
+        default_color = "#7fb4d9" # Для глубины > 3
+
+        qss_template = """
+        QTreeWidget {{
+            background-color: white;
+            border: none;
+            outline: none;
+            font-family: 'Segoe UI', sans-serif;
+            font-size: 14px;
+        }}
+        
+        /* Стилизация самих элементов (строк) */
+        QTreeWidget::item {{
+            padding: 8px 12px;
+            color: white;
+            border-bottom: 1px solid rgba(255,255,255,0.1);
+        }}
+        
+        QTreeWidget::item:hover {{
+            background-color: rgba(255, 255, 255, 0.1);
+        }}
+        
+        QTreeWidget::item:selected {{
+            background-color: rgba(255, 255, 255, 0.2);
+            color: white;
+        }}
+        
+        /* Иконка раскрытия (треугольник) */
+        QTreeWidget::branch {{
+            image: url(); /* Очистим стандартные картинки */
+            width: 16px;
+            height: 16px;
+        }}
+        
+        QTreeWidget::branch:has-siblings:!adjoins-item {{
+            border-image: none;
+        }}
+        
+        QTreeWidget::branch:closed:has-children:has-siblings {{
+            image: none;
+        }}
+        
+        QTreeWidget::branch:open:has-children:has-siblings {{
+            image: none;
+        }}
+        """
+        
+        # Генерируем специфичные правила для каждого уровня глубины
+        # Так как QTreeWidget не поддерживает селекторы типа [depth="1"] напрямую в QSS,
+        # нам нужно либо использовать динамические свойства (dynamic properties), 
+        # либо применять стили программно через setData/palette.
+        
+        # ПОДХОД 1: Программная установка фона (Более надежный для точного контроля)
+        # Давайте перепишем логику применения цвета не через глобальный QSS, 
+        # а через перебор элементов после загрузки.
+        
+        self._apply_colors_recursively(self.tree_view.invisibleRootItem(), 0, colors, default_color)
+
+    def _apply_colors_recursively(self, parent_item, current_depth, color_map, default_color):
+        """Проходит по дереву и устанавливает фон каждой строке в зависимости от глубины"""
+        for i in range(parent_item.childCount()):
+            child = parent_item.child(i)
+            
+            # Получаем глубину из данных (если она была сохранена) или считаем по факту
+            # Здесь мы полагаемся на то, что при создании мы сохранили UserRole
+            
+            stored_depth = child.data(0, Qt.ItemDataRole.UserRole)
+            if stored_depth is None:
+                stored_depth = current_depth
+                
+            bg_color = color_map.get(stored_depth, default_color)
+            
+            # Устанавливаем фон элемента
+            child.setBackground(0, QColor(bg_color))
+            
+            # Важный момент: чтобы текст был белым на любом фоне
+            child.setForeground(0, QColor("#FFFFFF"))
+            if child.columnCount() > 1:
+                 child.setBackground(1, QColor(bg_color))
+                 child.setForeground(1, QColor("#FFFFFF"))
+
+            # Рекурсия
+            self._apply_colors_recursively(child, stored_depth + 1, color_map, default_color)
+
+
+if __name__ == "__main__":
+    app = QApplication(sys.argv)
+    
+    # Создаем окно
+    window = JsonTreeView()
+    window.show()
+    
+    sys.exit(app.exec())

@@ -26,6 +26,7 @@ from simorph.core.world.layout import (
     SceneObject,
     build_layout,
     generation_values,
+    layout_hash,
 )
 from simorph.core.world.lighting import (
     SunState,
@@ -42,6 +43,7 @@ from simorph.core.world.primitives import (
 from simorph.core.world.renderer import BulletRenderer, Frame, RenderError
 from simorph.core.world.scene import Scene, SceneStats, SceneStatus
 from simorph.core.world.snapshot import png_bytes, save_snapshot, write_png
+from simorph.core.world.status import expected_scene_hash, mark_scene_built, scene_status
 from simorph.core.world.weather import (
     Precipitation,
     WeatherState,
@@ -71,13 +73,17 @@ __all__ = [
     "WeatherState",
     "bbox_corners",
     "build_layout",
+    "expected_scene_hash",
     "generation_values",
+    "layout_hash",
     "lighting_for_hour",
+    "mark_scene_built",
     "phase_title",
     "png_bytes",
     "project_point",
     "resolve_asset",
     "save_snapshot",
+    "scene_status",
     "stereo_offset",
     "sun_state",
     "surface_depth",

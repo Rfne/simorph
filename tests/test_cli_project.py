@@ -12,6 +12,7 @@ from simorph.cli.main import main
 from simorph.core.canonical import compute_hash
 from simorph.core.locking import ProjectLock, lock_path_for
 from simorph.core.repository import load_project
+from simorph.core.schema_version import CURRENT_VERSION
 
 
 @pytest.mark.integration
@@ -23,7 +24,7 @@ def test_new_creates_valid_project(tmp_path: Path, capfd: pytest.CaptureFixture[
     assert code == int(ExitCode.OK)
     payload = json.loads(out)
     assert payload["status"] == "ok"
-    assert payload["schema_version"] == "1.0"
+    assert payload["schema_version"] == CURRENT_VERSION
     assert target.exists()
 
 
@@ -182,10 +183,10 @@ def test_migrate_legacy_file_creates_backup(
     result = json.loads(out)
 
     assert code == int(ExitCode.OK)
-    assert result["applied"] == ["project:0.9→1.0"]
+    assert result["applied"] == ["project:0.9→1.0", "project:1.0→1.1"]
     assert result["backup"]
     assert Path(result["backup"]).read_text(encoding="utf-8") == original
-    assert load_project(target).document.schema_version == "1.0"
+    assert load_project(target).document.schema_version == CURRENT_VERSION
 
 
 @pytest.mark.integration
@@ -215,7 +216,7 @@ def test_migrate_dry_run_does_not_write(tmp_path: Path, capfd: pytest.CaptureFix
     out, _ = capfd.readouterr()
 
     assert code == int(ExitCode.OK)
-    assert json.loads(out)["applied"] == ["project:0.9→1.0"]
+    assert json.loads(out)["applied"] == ["project:0.9→1.0", "project:1.0→1.1"]
     assert target.read_bytes() == before
 
 

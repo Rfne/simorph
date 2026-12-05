@@ -23,6 +23,12 @@ def _world(project_document) -> WorldSection:
     return project_document.world
 
 
+def _with_scene(world: WorldSection, **fields: object) -> WorldSection:
+    """Мир с обновлёнными полями первой сцены."""
+    scene = world.scene.model_copy(update=fields)
+    return world.model_copy(update={"scenes": [scene, *world.scenes[1:]]})
+
+
 def test_layout_is_deterministic(project_document) -> None:
     profile = build_reference_profile("agroforce")
 
@@ -54,16 +60,13 @@ def test_layout_starts_with_terrain_and_zone(project_document) -> None:
 
 
 def test_explicit_world_objects_are_authoritative(project_document) -> None:
-    world = _world(project_document).model_copy(
-        update={
-            "zones": [Zone(id="Z-09", polygon=[(0, 0), (100, 0), (100, 80), (0, 80)], kind="tech")],
-            "buildings": [Building(id="B-09", zone="Z-09", footprint=(20, 10), floors=2)],
-            "equipment": [
-                Equipment(id="E-09", **{"class": "pump"}, pose=(10, 10, 0), height_m=2.0)
-            ],
-            "trees": [Tree(id="T-09", pose=(50, 50, 0), height_m=7.0)],
-            "water": [WaterBody(id="W-09", polygon=[(0, 0), (20, 0), (20, 20), (0, 20)])],
-        }
+    world = _with_scene(
+        _world(project_document),
+        zones=[Zone(id="Z-09", polygon=[(0, 0), (100, 0), (100, 80), (0, 80)], kind="tech")],
+        buildings=[Building(id="B-09", zone="Z-09", footprint=(20, 10), floors=2)],
+        equipment=[Equipment(id="E-09", **{"class": "pump"}, pose=(10, 10, 0), height_m=2.0)],
+        trees=[Tree(id="T-09", pose=(50, 50, 0), height_m=7.0)],
+        water=[WaterBody(id="W-09", polygon=[(0, 0), (20, 0), (20, 20), (0, 20)])],
     )
 
     layout = build_layout(world, build_reference_profile("agroforce"))
@@ -78,8 +81,13 @@ def test_explicit_world_objects_are_authoritative(project_document) -> None:
 
 
 def test_profile_drives_generated_counts(project_document) -> None:
-    world = _world(project_document).model_copy(
-        update={"zones": [], "buildings": [], "equipment": [], "trees": [], "water": []}
+    world = _with_scene(
+        _world(project_document),
+        zones=[],
+        buildings=[],
+        equipment=[],
+        trees=[],
+        water=[],
     )
     profile = build_reference_profile("agroforce")
 
@@ -95,8 +103,13 @@ def test_profile_drives_generated_counts(project_document) -> None:
 
 
 def test_generated_scene_respects_caps(project_document) -> None:
-    world = _world(project_document).model_copy(
-        update={"zones": [], "buildings": [], "equipment": [], "trees": [], "water": []}
+    world = _with_scene(
+        _world(project_document),
+        zones=[],
+        buildings=[],
+        equipment=[],
+        trees=[],
+        water=[],
     )
     layout = build_layout(world, build_reference_profile("tatneft"))
 
@@ -124,17 +137,16 @@ def test_default_limit_is_thousand(project_document) -> None:
 
 
 def test_missing_asset_falls_back_with_message(project_document) -> None:
-    world = _world(project_document).model_copy(
-        update={
-            "equipment": [
-                Equipment(
-                    id="E-X",
-                    **{"class": "неизвестный-агрегат"},
-                    pose=(0, 0, 0),
-                    height_m=3.0,
-                )
-            ]
-        }
+    world = _with_scene(
+        _world(project_document),
+        equipment=[
+            Equipment(
+                id="E-X",
+                **{"class": "неизвестный-агрегат"},
+                pose=(0, 0, 0),
+                height_m=3.0,
+            )
+        ],
     )
 
     layout = build_layout(world)

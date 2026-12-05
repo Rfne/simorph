@@ -36,10 +36,20 @@ def build_world_parser(subparsers: Any) -> None:
     add_common_options(build_parser)
     build_parser.add_argument("path", type=Path, help="путь к project.json")
     build_parser.add_argument("--limit", type=int, default=None, help="лимит объектов сцены")
+    build_parser.add_argument(
+        "--territory",
+        default=None,
+        help="идентификатор территории; по умолчанию первая сцена",
+    )
 
     render_parser = actions.add_parser("render", help="отрисовать кадр в PNG")
     add_common_options(render_parser)
     render_parser.add_argument("path", type=Path, help="путь к project.json")
+    render_parser.add_argument(
+        "--territory",
+        default=None,
+        help="идентификатор территории; по умолчанию первая сцена",
+    )
     render_parser.add_argument("-o", "--output", type=Path, required=True, help="куда писать PNG")
     render_parser.add_argument("--width", type=int, default=640, help="ширина кадра")
     render_parser.add_argument("--height", type=int, default=480, help="высота кадра")
@@ -84,13 +94,14 @@ def _camera(args: argparse.Namespace) -> OrbitCamera:
 def _cmd_build(args: argparse.Namespace, *, as_json: bool, logger: logging.Logger) -> int:
     document = _load(args.path)
     limit = args.limit if args.limit is not None else 1000
-    with Scene(document.world, document.profile, limit=limit) as scene:
+    with Scene(document.world, document.profile, territory_id=args.territory, limit=limit) as scene:
         stats = scene.build()
         layout = scene.layout
         payload = {
             "status": stats.status,
             "world_id": document.world.world_id,
             "seed": document.world.seed,
+            "territory_id": scene.territory_id,
             "scene": stats.to_dict(),
             "generation_keys": sorted(layout.generation),
             "warnings": [item.to_dict() for item in layout.warnings],
@@ -99,7 +110,10 @@ def _cmd_build(args: argparse.Namespace, *, as_json: bool, logger: logging.Logge
         if as_json:
             _write_json(payload)
         else:
-            _write(f"мир      {document.world.world_id}, seed {document.world.seed}")
+            _write(
+                f"мир      {document.world.world_id}, seed {document.world.seed},"
+                f" территория {scene.territory_id}"
+            )
             _write(f"статус   {stats.status}")
             _write(
                 f"объектов {stats.objects}, тел {stats.bodies},"
@@ -123,7 +137,7 @@ def _cmd_render(args: argparse.Namespace, *, as_json: bool, logger: logging.Logg
     document = _load(args.path)
     camera = _camera(args)
     spec = CameraSpec(width=args.width, height=args.height)
-    with Scene(document.world, document.profile) as scene:
+    with Scene(document.world, document.profile, territory_id=args.territory) as scene:
         stats = scene.build()
         if stats.status != "ready":
             logger.error("сцена прервана: %s", stats.error)

@@ -131,10 +131,16 @@ def test_realism_toggle_keeps_ground_truth(project_document) -> None:
     assert preview.rgb.shape == (120, 160, 3)
 
 
-def test_vibration_does_not_change_sensor_truth(project_document) -> None:
-    world = project_document.world.model_copy(
-        update={"wind": project_document.world.wind.model_copy(update={"speed_mps": 6.0})}
+def _with_wind(world, speed: float):
+    """Мир с изменённой скоростью ветра в первой сцене."""
+    scene = world.scene.model_copy(
+        update={"wind": world.scene.wind.model_copy(update={"speed_mps": speed})}
     )
+    return world.model_copy(update={"scenes": [scene, *world.scenes[1:]]})
+
+
+def test_vibration_does_not_change_sensor_truth(project_document) -> None:
+    world = _with_wind(project_document.world, 6.0)
     spec = CameraSpec(160, 120)
     with _box_scene(world) as scene:
         scene.advance(0.7)
@@ -150,9 +156,7 @@ def test_vibration_does_not_change_sensor_truth(project_document) -> None:
 
 
 def test_vibration_off_gives_clean_pose(project_document) -> None:
-    world = project_document.world.model_copy(
-        update={"wind": project_document.world.wind.model_copy(update={"speed_mps": 8.0})}
-    )
+    world = _with_wind(project_document.world, 8.0)
     camera = OrbitCamera(target=(0.0, 0.0, 5.0), distance=100.0)
     with Scene(world) as scene:
         scene.set_vibrations(False)

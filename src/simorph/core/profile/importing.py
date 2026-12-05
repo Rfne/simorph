@@ -19,6 +19,7 @@ from pydantic import ValidationError
 
 from simorph.core.errors import ProjectFormatError, ProjectValidationError
 from simorph.core.issues import Issue, IssueCode, Severity, issue, issues_from_validation_error
+from simorph.core.migrations import migrate_profile_payload
 from simorph.core.models.profile import ProfileSection
 from simorph.core.profile.spec import SPEC_BY_ID
 from simorph.core.schema_version import CURRENT_VERSION
@@ -32,8 +33,27 @@ __all__ = [
     "parse_profile_json",
 ]
 
-#: Поля раздела, известные схеме.
-_SECTION_FIELDS = frozenset({"schema_version", "customer", "nda", "parameters", "extra"})
+#: Поля раздела, известные схеме 1.1.
+_SECTION_FIELDS = frozenset({"schema_version", "customer", "nda", "territories", "extra"})
+
+#: Поля заказчика, известные схеме.
+_CUSTOMER_FIELDS = frozenset({"display_name", "customer_id", "region", "inn", "extra"})
+
+#: Поля территории, известные схеме.
+_TERRITORY_FIELDS = frozenset(
+    {
+        "territory_id",
+        "display_name",
+        "asset_type",
+        "source",
+        "source_hash",
+        "excluded",
+        "excluded_at",
+        "exclusion_reason",
+        "parameters",
+        "extra",
+    }
+)
 
 #: Поля параметра, известные схеме (включая алиас ``class``).
 _PARAMETER_FIELDS = frozenset(
@@ -87,13 +107,14 @@ class ImportedProfile:
 
     @property
     def parameter_count(self) -> int:
-        return len(self.section.parameters)
+        return self.section.parameter_count
 
     def report(self) -> dict[str, Any]:
         """Отчёт для CLI и журнала."""
         return {
-            "customer": self.section.customer,
+            "customer": self.section.customer.display_name,
             "nda": self.section.nda,
+            "territories": len(self.section.territories),
             "parameters": self.parameter_count,
             "unknown": [item.to_dict() for item in self.unknown],
             "issues": [item.to_dict() for item in self.issues],
@@ -123,7 +144,7 @@ def parse_profile_json(text: str) -> dict[str, Any]:
 def _unwrap(payload: dict[str, Any]) -> tuple[dict[str, Any], dict[str, Any]]:
     """Снимает обёртку экспорта: ``{"schema_version", "hash", "profile"}``."""
     inner = payload.get("profile")
-    if isinstance(inner, dict) and "parameters" in inner:
+    if isinstance(inner, dict) and ("territories" in inner or "parameters" in inner):
         envelope = {key: value for key, value in payload.items() if key != "profile"}
         return inner, envelope
     return payload, {}
@@ -151,7 +172,7 @@ def _split_unknown(
     return kept, extra, unknown
 
 
-def _unit_issues(parameters: list[dict[str, Any]]) -> list[Issue]:
+def _unit_issues(parameters: list[dict[str, Any]], *, prefix: str) -> list[Issue]:
     """Единица измерения известного параметра должна совпадать со спекой."""
     issues: list[Issue] = []
     for index, parameter in enumerate(parameters):
@@ -164,7 +185,7 @@ def _unit_issues(parameters: list[dict[str, Any]]) -> list[Issue]:
             issues.append(
                 issue(
                     IssueCode.INVALID_VALUE,
-                    f"parameters.{index}.unit",
+                    f"{prefix}.{index}.unit",
                     f"единица {unit!r} не совпадает с профилем: ожидается {spec.unit!r}",
                     severity=Severity.WARNING,
                 )
@@ -172,27 +193,18 @@ def _unit_issues(parameters: list[dict[str, Any]]) -> list[Issue]:
     return issues
 
 
-def import_profile_payload(payload: dict[str, Any]) -> ImportedProfile:
-    """Импортирует профиль из разобранного JSON.
-
-    Принимает как «голый» профиль, так и обёртку экспорта. Неизвестные поля
-    сохраняются в ``extra`` раздела и параметров.
-
-    Raises:
-        ProjectValidationError: профиль не соответствует схеме; замечания
-            содержат путь к полю.
-    """
-    inner, envelope = _unwrap(payload)
-    kept, section_extra, unknown = _split_unknown(inner, _SECTION_FIELDS, path="profile")
-    # Анкета заказчика приходит без версии схемы: подставляем текущую.
-    kept.setdefault("schema_version", CURRENT_VERSION)
-
-    raw_parameters = kept.get("parameters", [])
+def _clean_parameters(
+    raw_parameters: Any,
+    *,
+    path: str,
+    unknown: list[UnknownField],
+) -> list[dict[str, Any]]:
+    """Делит параметры на известные поля и ``extra``, собирая неизвестные."""
     if not isinstance(raw_parameters, list):
         raise ProjectValidationError(
             "поле 'parameters' должно быть списком",
             issues=[
-                issue(IssueCode.INVALID_TYPE, "parameters", "ожидался список параметров"),
+                issue(IssueCode.INVALID_TYPE, path, "ожидался список параметров"),
             ],
         )
 
@@ -204,7 +216,7 @@ def import_profile_payload(payload: dict[str, Any]) -> ImportedProfile:
                 issues=[
                     issue(
                         IssueCode.INVALID_TYPE,
-                        f"parameters.{index}",
+                        f"{path}.{index}",
                         "ожидался объект параметра",
                     )
                 ],
@@ -212,16 +224,87 @@ def import_profile_payload(payload: dict[str, Any]) -> ImportedProfile:
         parameter, parameter_extra, parameter_unknown = _split_unknown(
             item,
             _PARAMETER_FIELDS,
-            path=f"parameters.{index}",
+            path=f"{path}.{index}",
         )
         if parameter_extra:
             parameter["extra"] = parameter_extra
         cleaned.append(parameter)
         unknown.extend(parameter_unknown)
+    return cleaned
+
+
+def import_profile_payload(payload: dict[str, Any]) -> ImportedProfile:
+    """Импортирует профиль из разобранного JSON.
+
+    Принимает «голый» профиль и обёртку экспорта. Профиль 1.0 (плоский
+    список ``parameters``) проходит ту же миграцию, что и проект: формат
+    читается одним кодом, а не угадыванием полей. Неизвестные поля
+    сохраняются в ``extra`` заказчика, территории, параметров и раздела.
+
+    Raises:
+        ProjectValidationError: профиль не соответствует схеме; замечания
+            содержат путь к полю.
+    """
+    inner, envelope = _unwrap(payload)
+    if "territories" not in inner and "parameters" in inner:
+        inner = migrate_profile_payload(inner)
+
+    kept, section_extra, unknown = _split_unknown(inner, _SECTION_FIELDS, path="profile")
+    # Анкета заказчика приходит без версии схемы: подставляем текущую.
+    kept.setdefault("schema_version", CURRENT_VERSION)
+
+    customer = kept.get("customer")
+    if isinstance(customer, dict):
+        cleaned_customer, customer_extra, customer_unknown = _split_unknown(
+            customer,
+            _CUSTOMER_FIELDS,
+            path="customer",
+        )
+        if customer_extra:
+            cleaned_customer["extra"] = customer_extra
+        kept["customer"] = cleaned_customer
+        unknown.extend(customer_unknown)
+
+    raw_territories = kept.get("territories", [])
+    if not isinstance(raw_territories, list):
+        raise ProjectValidationError(
+            "поле 'territories' должно быть списком",
+            issues=[
+                issue(IssueCode.INVALID_TYPE, "territories", "ожидался список территорий"),
+            ],
+        )
+
+    cleaned_territories: list[dict[str, Any]] = []
+    for index, item in enumerate(raw_territories):
+        if not isinstance(item, dict):
+            raise ProjectValidationError(
+                "территория должна быть объектом",
+                issues=[
+                    issue(
+                        IssueCode.INVALID_TYPE,
+                        f"territories.{index}",
+                        "ожидался объект территории",
+                    )
+                ],
+            )
+        territory, territory_extra, territory_unknown = _split_unknown(
+            item,
+            _TERRITORY_FIELDS,
+            path=f"territories.{index}",
+        )
+        territory["parameters"] = _clean_parameters(
+            territory.get("parameters", []),
+            path=f"territories.{index}.parameters",
+            unknown=unknown,
+        )
+        if territory_extra:
+            territory["extra"] = territory_extra
+        cleaned_territories.append(territory)
+        unknown.extend(territory_unknown)
 
     if section_extra:
         kept["extra"] = section_extra
-    kept["parameters"] = cleaned
+    kept["territories"] = cleaned_territories
 
     try:
         section = ProfileSection.model_validate(kept)
@@ -231,7 +314,12 @@ def import_profile_payload(payload: dict[str, Any]) -> ImportedProfile:
             issues=issues_from_validation_error(exc),
         ) from exc
 
-    issues = _unit_issues(cleaned)
+    issues: list[Issue] = []
+    for index, territory in enumerate(cleaned_territories):
+        issues += _unit_issues(
+            territory["parameters"],
+            prefix=f"territories.{index}.parameters",
+        )
     _ = envelope  # обёртка проверена на структуру, метаданные экспорта не импортируются
     return ImportedProfile(section=section, unknown=unknown, issues=issues)
 

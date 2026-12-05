@@ -3,9 +3,12 @@
 Вкладка показывает раздел ``profile`` в трёх видах:
 
 - JSON профиля с подсветкой, сворачиванием блоков и переходом к ошибке;
-- таблицу параметров: класс и целевой вектор правятся прямо в ней и сразу
-  попадают в документ (одна команда undo на правку);
-- проекцию в ``P_gen``/``P_sim``/``P_hw`` и показатели κ/κ+.
+- таблицу параметров выбранной территории: класс и целевой вектор правятся
+  прямо в ней и сразу попадают в документ (одна команда undo на правку);
+- проекцию в ``P_gen``/``P_sim``/``P_hw`` и показатели κ/κ+ по территории.
+
+Территория выбирается в тулбаре; исключённые территории видны с пометкой
+и не участвуют в сводных κ/κ+ и векторах проекта (TRD 16.3.3).
 
 Правка JSON применяется к документу целиком: раздел проходит ту же проверку
 схемой, что и при открытии проекта, поэтому невалидный JSON не может попасть
@@ -41,7 +44,7 @@ from PySide6.QtWidgets import (
 
 from simorph.core.errors import ProjectError, ProjectValidationError
 from simorph.core.issues import Issue
-from simorph.core.models.profile import ProfileParameter, ProfileSection
+from simorph.core.models.profile import ProfileParameter, ProfileSection, TerritorySection
 from simorph.core.profile import (
     BLOCK_TITLES,
     NdaViolation,
@@ -52,8 +55,10 @@ from simorph.core.profile import (
     import_profile_payload,
     parse_profile_json,
     project_profile,
+    territory_completeness,
 )
 from simorph.core.profile.exporting import dump_profile_export
+from simorph.core.profile.projection import project_territory
 from simorph.settings import ApplicationSettings
 from simorph.ui.commands import DocumentStore
 from simorph.ui.json_editor import JsonEditor
@@ -97,6 +102,8 @@ class ProfileEditor(QWidget):
         self._unknown: list[UnknownField] = []
         self._issues: list[Issue] = []
         self._projection = ProjectionResult()
+        self._territory_index = 0
+        self._combo_suppress = False
         self.setObjectName("editor_profile")
 
         self._editor = JsonEditor()
@@ -158,6 +165,11 @@ class ProfileEditor(QWidget):
         self._apply_button.setToolTip("Проверить JSON и записать профиль в проект")
         self._apply_button.clicked.connect(self.apply_text)
 
+        self._territory_combo = QComboBox()
+        self._territory_combo.setToolTip("Территория, параметры которой показывает таблица")
+        self._territory_combo.currentIndexChanged.connect(self._on_territory_changed)
+        self._territory_combo.setMinimumWidth(220)
+
         import_button = QPushButton("Импорт…")
         import_button.clicked.connect(lambda: self.import_file())
         export_button = QPushButton("Экспорт…")
@@ -176,6 +188,7 @@ class ProfileEditor(QWidget):
 
         for widget in (
             self._apply_button,
+            self._territory_combo,
             import_button,
             export_button,
             fold_button,
@@ -191,6 +204,19 @@ class ProfileEditor(QWidget):
     @property
     def section(self) -> ProfileSection:
         return self._store.document.profile
+
+    @property
+    def territory(self) -> TerritorySection | None:
+        """Территория, выбранная в тулбаре."""
+        territories = self.section.territories
+        if not territories:
+            return None
+        index = min(max(0, self._territory_index), len(territories) - 1)
+        return territories[index]
+
+    @property
+    def territory_index(self) -> int:
+        return self._territory_index
 
     @property
     def editor(self) -> JsonEditor:
@@ -239,8 +265,38 @@ class ProfileEditor(QWidget):
             self._editor.setPlainText(_section_text(self.section))
             self._suppress = False
         self._nda_badge.setVisible(self.section.nda)
+        self._fill_territories()
         self._rebuild_table()
         self.check_text()
+
+    def _fill_territories(self) -> None:
+        """Обновляет список территорий, сохраняя выбранную."""
+        territories = self.section.territories
+        if not territories:
+            self._territory_index = 0
+            self._combo_suppress = True
+            self._territory_combo.clear()
+            self._combo_suppress = False
+            return
+        self._territory_index = min(self._territory_index, len(territories) - 1)
+        self._combo_suppress = True
+        self._territory_combo.clear()
+        for item in territories:
+            title = item.display_name
+            if item.excluded:
+                title = f"{title} (исключена)"
+            self._territory_combo.addItem(f"{item.territory_id} · {title}")
+        self._territory_combo.setCurrentIndex(self._territory_index)
+        self._combo_suppress = False
+
+    def _on_territory_changed(self, index: int) -> None:
+        if self._combo_suppress or index < 0:
+            return
+        self._territory_index = index
+        self._rebuild_table()
+        territory = self.territory
+        if territory is not None:
+            self._update_territory_preview(territory)
 
     # --- JSON -----------------------------------------------------------
 
@@ -300,7 +356,8 @@ class ProfileEditor(QWidget):
     # --- таблица параметров ---------------------------------------------
 
     def _rebuild_table(self) -> None:
-        parameters = self.section.parameters
+        territory = self.territory
+        parameters = territory.parameters if territory is not None else []
         self._table.blockSignals(True)
         self._table.setRowCount(len(parameters))
         for row, parameter in enumerate(parameters):
@@ -339,8 +396,9 @@ class ProfileEditor(QWidget):
         return combo
 
     def _set_parameter_value(self, row: int, field: str, value: Any) -> None:
+        path = f"profile.territories.{self._territory_index}.parameters.{row}.{field}"
         try:
-            self._store.set_value(f"profile.parameters.{row}.{field}", value)
+            self._store.set_value(path, value)
         except ProjectError as exc:
             self._rebuild_table()
             self._set_error(str(exc), blocking=False)
@@ -363,6 +421,20 @@ class ProfileEditor(QWidget):
         self._status_label.setText(report)
         self._status_label.setStyleSheet("" if self._projection.ready else _ERROR_STYLE)
 
+    def _update_territory_preview(self, territory: TerritorySection) -> None:
+        """Показатели одной территории при переключении в тулбаре."""
+        metrics = territory_completeness(territory)
+        projection = project_territory(territory, index=self._territory_index)
+        counts = projection.counts()
+        self._kappa_label.setText(
+            f"территория {territory.territory_id}: κ {metrics.kappa_text}"
+            f" ({metrics.kappa_percent:.1f} %)"
+            f" · κ+ {metrics.kappa_plus_text} ({metrics.kappa_plus_percent:.1f} %)"
+            f" · векторы P_gen {counts['P_gen']} / P_sim {counts['P_sim']}"
+            f" / P_hw {counts['P_hw']}"
+        )
+        self._fill_projection_table(projection)
+
     def _fill_projection_table(self, projection: ProjectionResult) -> None:
         rows = [
             entry
@@ -384,9 +456,11 @@ class ProfileEditor(QWidget):
 
     def _report_text(self, section: ProfileSection, *, applied: bool = False) -> str:
         metrics = completeness(section)
+        active = section.active_territories()
         lines = [
-            f"заказчик: {section.customer or _EMPTY}",
+            f"заказчик: {section.customer.display_name or _EMPTY}",
             f"NDA: {'да' if section.nda else 'нет'}",
+            f"территорий: {len(section.territories)} (в проекте {len(active)})",
             f"параметров: {metrics.total}, без класса: {metrics.unmarked}",
             f"κ = {metrics.kappa_text}, κ+ = {metrics.kappa_plus_text}",
         ]

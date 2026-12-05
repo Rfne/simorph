@@ -1,4 +1,15 @@
-"""Раздел ``world``: описание сцены (TRD 5.3)."""
+"""Раздел ``world``: список сцен по территориям (TRD 5.3, 16.5).
+
+Мир хранит общий идентификатор и seed, а геометрия лежит в сценах. Каждая
+сцена привязана к территории профиля (``territory_id``) и хранит статус
+актуальности: ``missing`` — не построена, ``actual`` — соответствует
+параметрам, ``stale`` — параметры изменились после сборки.
+
+Поля одной сцены (рельеф, зоны, здания, оборудование, деревья, вода,
+освещение, ветер) сохранены без изменений. Свойства раздела возвращают
+поля первой сцены: так работают миссии и предпросмотр, которым нужна
+одна сцена, а не список.
+"""
 
 from __future__ import annotations
 
@@ -22,6 +33,9 @@ ZoneKind = Literal["tech", "road", "water", "green", "building", "other"]
 
 #: Модель порывов ветра.
 GustModel = Literal["none", "dryden"]
+
+#: Состояние 3D-модели территории (TRD 16.2).
+SceneStatus = Literal["actual", "stale", "missing"]
 
 #: Полигон: не меньше трёх вершин.
 Polygon = Annotated[list[Vec2], Field(min_length=3)]
@@ -95,11 +109,13 @@ class Wind(StrictModel):
     gust_model: GustModel = "none"
 
 
-class WorldSection(SectionModel):
-    """Мир: геометрия, зоны, оборудование, освещение (TRD 5.3)."""
+class WorldScene(StrictModel):
+    """Одна 3D-сцена, привязанная к территории профиля."""
 
-    world_id: EntityId
-    seed: int = Field(ge=0, le=2**32 - 1)
+    scene_id: EntityId
+    territory_id: EntityId
+    status: SceneStatus = "missing"
+    layout_hash: str | None = Field(default=None, max_length=128)
     terrain: Terrain
     zones: list[Zone] = Field(default_factory=list)
     buildings: list[Building] = Field(default_factory=list)
@@ -108,3 +124,57 @@ class WorldSection(SectionModel):
     water: list[WaterBody] = Field(default_factory=list)
     lighting: Lighting = Field(default_factory=Lighting)
     wind: Wind = Field(default_factory=Wind)
+
+
+class WorldSection(SectionModel):
+    """Мир: общий seed и сцены по территориям (TRD 5.3, 16.5)."""
+
+    world_id: EntityId
+    seed: int = Field(ge=0, le=2**32 - 1)
+    scenes: list[WorldScene] = Field(default_factory=list)
+
+    def scene_for(self, territory_id: str) -> WorldScene | None:
+        """Сцена территории или ``None``."""
+        for item in self.scenes:
+            if item.territory_id == territory_id:
+                return item
+        return None
+
+    @property
+    def scene(self) -> WorldScene:
+        """Первая сцена: мир без сцен считается ошибкой сборки."""
+        if not self.scenes:
+            raise ValueError("в разделе 'world' нет ни одной сцены")
+        return self.scenes[0]
+
+    @property
+    def terrain(self) -> Terrain:
+        return self.scene.terrain
+
+    @property
+    def zones(self) -> list[Zone]:
+        return self.scene.zones
+
+    @property
+    def buildings(self) -> list[Building]:
+        return self.scene.buildings
+
+    @property
+    def equipment(self) -> list[Equipment]:
+        return self.scene.equipment
+
+    @property
+    def trees(self) -> list[Tree]:
+        return self.scene.trees
+
+    @property
+    def water(self) -> list[WaterBody]:
+        return self.scene.water
+
+    @property
+    def lighting(self) -> Lighting:
+        return self.scene.lighting
+
+    @property
+    def wind(self) -> Wind:
+        return self.scene.wind
