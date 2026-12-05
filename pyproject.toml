@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "simorph"
-version = "0.14.0"
+version = "0.15.0"
 description = "Настольная среда калибровки бортовых конвейеров патрульного робота"
 readme = "README.md"
 requires-python = ">=3.13,<3.14"
@@ -28,6 +28,7 @@ dependencies = [
   "openvino>=2026.4,<2027",
   "onnx>=1.17,<2",
   "pydantic>=2.14,<3",
+  "jsonschema>=4.23,<5",
   "Jinja2>=3.1,<4",
   "PyYAML>=6,<7",
   "panel>=1.10,<2",
@@ -43,6 +44,7 @@ dev = [
   "ruff>=0.17,<1",
   "mypy>=2.4,<3",
   "types-PyYAML>=6,<7",
+  "types-jsonschema>=4.23,<5",
   "pip-tools>=7.7,<8",
   "pip-licenses>=5.5,<6",
   "pre-commit>=4.7,<5",
@@ -55,7 +57,7 @@ simorph = "simorph.cli.main:main"
 where = ["src"]
 
 [tool.setuptools.package-data]
-simorph = ["py.typed", "core/report/templates/*.j2"]
+simorph = ["py.typed", "core/report/templates/*.j2", "schemas/*.json"]
 
 [tool.ruff]
 line-length = 100

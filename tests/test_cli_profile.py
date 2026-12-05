@@ -64,6 +64,28 @@ def test_check_lists_unknown_fields(tmp_path: Path, capfd: pytest.CaptureFixture
 
 
 @pytest.mark.integration
+def test_strict_check_rejects_extra_field(
+    tmp_path: Path, capfd: pytest.CaptureFixture[str]
+) -> None:
+    source = tmp_path / "customer.json"
+    source.write_text(
+        json.dumps(
+            {"customer": "Заказчик", "owner": "Иванов", "parameters": []},
+            ensure_ascii=False,
+        ),
+        encoding="utf-8",
+    )
+
+    code = main(["profile", "check", str(source), "--strict", "--json"])
+    out, _ = capfd.readouterr()
+    payload = json.loads(out)
+
+    assert code == int(ExitCode.DATA_ERROR)
+    assert payload["issues"][0]["path"] == "/owner"
+    assert payload["issues"][0]["code"] == "unknown_field"
+
+
+@pytest.mark.integration
 def test_broken_json_exit_code_and_position(
     tmp_path: Path, capfd: pytest.CaptureFixture[str]
 ) -> None:

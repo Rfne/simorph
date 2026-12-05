@@ -54,6 +54,11 @@ def build_profile_parser(subparsers: Any) -> None:
     check_parser = actions.add_parser("check", help="проверить импорт профиля")
     add_common_options(check_parser)
     check_parser.add_argument("path", type=Path, help="путь к JSON профиля")
+    check_parser.add_argument(
+        "--strict",
+        action="store_true",
+        help="отклонять неизвестные поля вне extra (строгий контракт схемы)",
+    )
 
 
 def _read_text(path: Path) -> str:
@@ -121,11 +126,11 @@ def _cmd_project(path: Path, *, as_json: bool, logger: logging.Logger) -> int:
     return int(ExitCode.OK)
 
 
-def _cmd_check(path: Path, *, as_json: bool, logger: logging.Logger) -> int:
-    imported = import_profile_text(_read_text(path))
+def _cmd_check(path: Path, *, as_json: bool, logger: logging.Logger, strict: bool = False) -> int:
+    imported = import_profile_text(_read_text(path), strict=strict)
     payload = imported.report()
     if as_json:
-        _write_json({"status": "ok", **payload})
+        _write_json({"status": "ok", "strict": strict, **payload})
     else:
         _write(f"профиль  {path}")
         _write(f"территорий {payload['territories']}, параметров {imported.parameter_count}")
@@ -185,7 +190,12 @@ def run_profile_command(args: argparse.Namespace, *, as_json: bool, logger: logg
     if command == "project":
         return _cmd_project(args.path, as_json=as_json, logger=logger)
     if command == "check":
-        return _cmd_check(args.path, as_json=as_json, logger=logger)
+        return _cmd_check(
+            args.path,
+            as_json=as_json,
+            logger=logger,
+            strict=bool(getattr(args, "strict", False)),
+        )
     if command == "export":
         return _cmd_export(
             args.path,

@@ -80,14 +80,14 @@ def test_schema_error_reports_parameter_path() -> None:
     with pytest.raises(ProjectValidationError) as error:
         import_profile_payload({"parameters": [{"id": "П-06"}]})
 
-    assert any(item.path == "territories.0.parameters.0" for item in error.value.issues)
+    assert any(item.path == "/parameters/0" for item in error.value.issues)
 
 
 def test_parameters_must_be_a_list() -> None:
     with pytest.raises(ProjectValidationError) as error:
         import_profile_payload({"parameters": {"id": "П-06"}})
 
-    assert error.value.issues[0].path == "territories.0.parameters"
+    assert error.value.issues[0].path == "/parameters"
 
 
 def test_unit_mismatch_is_a_warning() -> None:
@@ -108,7 +108,8 @@ def test_unit_mismatch_is_a_warning() -> None:
     )
 
     assert imported.issues[0].severity == "warning"
-    assert imported.report()["issues"][0]["path"] == "territories.0.parameters.0.unit"
+    severities = {item["path"]: item["severity"] for item in imported.report()["issues"]}
+    assert severities["territories.0.parameters.0.unit"] == "warning"
 
 
 def test_import_text_reads_utf8_file(tmp_path: Path) -> None:

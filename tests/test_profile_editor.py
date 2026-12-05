@@ -6,15 +6,18 @@ import json
 from pathlib import Path
 
 import pytest
-from PySide6.QtWidgets import QComboBox
+from PySide6.QtGui import QGuiApplication
+from PySide6.QtWidgets import QComboBox, QDialog
 
 from simorph.core.models.project import ProjectDocument
-from simorph.core.profile import build_reference_profile
+from simorph.core.profile import build_reference_profile, profile_hash, validate_profile_payload
+from simorph.core.profile.schema import pointer_position
 from simorph.core.schema_version import CURRENT_VERSION
 from simorph.settings import ApplicationSettings
 from simorph.ui.commands import DocumentStore
 from simorph.ui.json_editor import JsonEditor
 from simorph.ui.profile_editor import ProfileEditor
+from simorph.ui.profile_import import ImportIssuesDialog
 
 
 @pytest.fixture
@@ -167,6 +170,86 @@ def test_import_reads_file_and_applies(
     assert editor.import_file(source)
     assert store.document.profile.customer.display_name == "Импорт"
     assert [item.name for item in editor.unknown_fields] == ["owner"]
+
+
+def _invalid_territory_payload() -> dict[str, object]:
+    return {
+        "schema_version": CURRENT_VERSION,
+        "customer": {"display_name": "Импорт"},
+        "territories": [{"display_name": "Без номера", "parameters": []}],
+    }
+
+
+@pytest.mark.ui
+def test_import_with_schema_errors_keeps_document(
+    editor: ProfileEditor,
+    store: DocumentStore,
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    source = tmp_path / "broken.json"
+    source.write_text(json.dumps(_invalid_territory_payload(), ensure_ascii=False), encoding="utf-8")
+    before = store.document.model_dump(mode="json")
+    before_hash = profile_hash(store.document.profile)
+    steps = store.stack.count()
+    shown: list[list[object]] = []
+
+    class _Dialog:
+        def __init__(self, issues: list[object], **_kwargs: object) -> None:
+            shown.append(list(issues))
+
+        def exec(self) -> int:
+            return int(QDialog.DialogCode.Rejected)
+
+    monkeypatch.setattr("simorph.ui.profile_editor.ImportIssuesDialog", _Dialog)
+
+    assert not editor.import_file(source)
+    assert store.document.model_dump(mode="json") == before
+    assert profile_hash(store.document.profile) == before_hash
+    assert store.stack.count() == steps
+    assert [item.pointer for item in shown[0]] == ["/territories/0/territory_id"]
+
+
+@pytest.mark.ui
+def test_import_issues_dialog_lists_and_copies(qtbot: object) -> None:
+    payload = _invalid_territory_payload()
+    issues = validate_profile_payload(payload)
+    text = json.dumps(payload, ensure_ascii=False, indent=2)
+    widget = JsonEditor()
+    qtbot.addWidget(widget)  # type: ignore[attr-defined]
+    widget.setPlainText(text)
+    dialog = ImportIssuesDialog(issues, editor=widget, text=text)
+    qtbot.addWidget(dialog)  # type: ignore[attr-defined]
+
+    assert dialog.table.rowCount() == len(issues)
+    assert dialog.table.item(0, 1) is not None
+    assert dialog.table.item(0, 1).text() == issues[0].pointer
+
+    dialog.table.selectRow(0)
+    dialog.copy_pointer()
+    assert QGuiApplication.clipboard().text() == issues[0].pointer
+
+
+@pytest.mark.ui
+def test_import_issues_dialog_jumps_to_field(qtbot: object) -> None:
+    payload = _invalid_territory_payload()
+    issues = validate_profile_payload(payload)
+    text = json.dumps(payload, ensure_ascii=False, indent=2)
+    widget = JsonEditor()
+    qtbot.addWidget(widget)  # type: ignore[attr-defined]
+    widget.setPlainText(text)
+    dialog = ImportIssuesDialog(issues, editor=widget, text=text)
+    qtbot.addWidget(dialog)  # type: ignore[attr-defined]
+
+    item = dialog.table.item(0, 1)
+    assert item is not None
+    dialog.table.itemDoubleClicked.emit(item)
+
+    assert dialog.result() == int(QDialog.DialogCode.Accepted)
+    expected = pointer_position(text, "/territories/0")
+    assert expected is not None
+    cursor = widget.textCursor()
+    assert (cursor.blockNumber() + 1, cursor.positionInBlock() + 1) == expected
 
 
 @pytest.mark.ui

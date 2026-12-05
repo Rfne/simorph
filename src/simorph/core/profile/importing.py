@@ -21,6 +21,11 @@ from simorph.core.errors import ProjectFormatError, ProjectValidationError
 from simorph.core.issues import Issue, IssueCode, Severity, issue, issues_from_validation_error
 from simorph.core.migrations import migrate_profile_payload
 from simorph.core.models.profile import ProfileSection
+from simorph.core.profile.schema import (
+    SchemaIssue,
+    unwrap_profile,
+    validate_profile_payload,
+)
 from simorph.core.profile.spec import SPEC_BY_ID
 from simorph.core.schema_version import CURRENT_VERSION
 
@@ -143,11 +148,17 @@ def parse_profile_json(text: str) -> dict[str, Any]:
 
 def _unwrap(payload: dict[str, Any]) -> tuple[dict[str, Any], dict[str, Any]]:
     """Снимает обёртку экспорта: ``{"schema_version", "hash", "profile"}``."""
-    inner = payload.get("profile")
-    if isinstance(inner, dict) and ("territories" in inner or "parameters" in inner):
-        envelope = {key: value for key, value in payload.items() if key != "profile"}
-        return inner, envelope
-    return payload, {}
+    return unwrap_profile(payload)
+
+
+def _schema_issue(item: SchemaIssue) -> Issue:
+    """Переводит расхождение схемы в замечание импорта."""
+    return Issue(
+        code=item.code,
+        path=item.pointer,
+        message=item.message,
+        severity=item.severity,
+    )
 
 
 def _split_unknown(
@@ -233,18 +244,35 @@ def _clean_parameters(
     return cleaned
 
 
-def import_profile_payload(payload: dict[str, Any]) -> ImportedProfile:
+def import_profile_payload(payload: dict[str, Any], *, strict: bool = False) -> ImportedProfile:
     """Импортирует профиль из разобранного JSON.
 
-    Принимает «голый» профиль и обёртку экспорта. Профиль 1.0 (плоский
-    список ``parameters``) проходит ту же миграцию, что и проект: формат
-    читается одним кодом, а не угадыванием полей. Неизвестные поля
-    сохраняются в ``extra`` заказчика, территории, параметров и раздела.
+    Принимает «голый» профиль и обёртку экспорта. Сначала файл проверяется
+    по опубликованной JSON Schema выбранной версии (TRD 16.9.2): ошибки
+    схемы импорт не выполняют. Неизвестные поля вне ``extra`` в мягком
+    режиме сохраняются с предупреждением, а в строгом (``strict=True``) —
+    отклоняются, как того требует контракт.
+
+    Профиль 1.0 (плоский список ``parameters``) проходит ту же миграцию,
+    что и проект: формат читается одним кодом, а не угадыванием полей.
 
     Raises:
         ProjectValidationError: профиль не соответствует схеме; замечания
-            содержат путь к полю.
+            содержат JSON Pointer (``/territories/0/territory_id``).
     """
+    schema_issues = validate_profile_payload(payload)
+    blocking = [
+        item
+        for item in schema_issues
+        if item.severity is Severity.ERROR or (strict and item.code is IssueCode.UNKNOWN_FIELD)
+    ]
+    if blocking:
+        raise ProjectValidationError(
+            "профиль не соответствует опубликованной схеме",
+            issues=[_schema_issue(item) for item in blocking],
+        )
+    warnings = [_schema_issue(item) for item in schema_issues]
+
     inner, envelope = _unwrap(payload)
     if "territories" not in inner and "parameters" in inner:
         inner = migrate_profile_payload(inner)
@@ -314,7 +342,7 @@ def import_profile_payload(payload: dict[str, Any]) -> ImportedProfile:
             issues=issues_from_validation_error(exc),
         ) from exc
 
-    issues: list[Issue] = []
+    issues: list[Issue] = [*warnings]
     for index, territory in enumerate(cleaned_territories):
         issues += _unit_issues(
             territory["parameters"],
@@ -324,11 +352,11 @@ def import_profile_payload(payload: dict[str, Any]) -> ImportedProfile:
     return ImportedProfile(section=section, unknown=unknown, issues=issues)
 
 
-def import_profile_text(text: str) -> ImportedProfile:
+def import_profile_text(text: str, *, strict: bool = False) -> ImportedProfile:
     """Импортирует профиль из текста JSON.
 
     Raises:
         JsonPositionError: текст не разбирается как JSON-объект.
         ProjectValidationError: профиль не соответствует схеме.
     """
-    return import_profile_payload(parse_profile_json(text))
+    return import_profile_payload(parse_profile_json(text), strict=strict)

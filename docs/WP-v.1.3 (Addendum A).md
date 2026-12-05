@@ -9,7 +9,7 @@
 | Связанные документы | `TRD.md` (раздел 16, требования FR-PRF-11…19, FR-WLD-16…20, FR-UX-11…17, FR-MSN-16, FR-IML-01…07, NFR-REP-07/08, NFR-USE-07/08), `WP-v.1.0 (release-0, MVP).md` |
 | Платформа | Python 3.13.7, PySide6, PyBullet, OpenCV, PyTorch, ONNX/OpenVINO, SQLite, Panel (HoloViz); добавляется `jsonschema>=4.23` |
 | Целевые борта (экспорт) | RK3588 (RKNN), A733 (ACUITY/NBG) — без изменений |
-| Статус | В работе; G13 закрыт 2026-12-05, вход этапа 14 — гейт G13 |
+| Статус | В работе; G14 закрыт 2026-12-05, вход этапа 15 — гейт G14 |
 
 ---
 
@@ -97,7 +97,7 @@
 
 ### 3.1. Порядок этапов
 
-- Вход в этап 13 — гейт **G11** (закрыт 2026-11-24); этап 13 закрыт гейтом **G13** (2026-12-05), вход этапа 14 — G13.
+- Вход в этап 13 — гейт **G11** (закрыт 2026-11-24); этап 13 закрыт гейтом **G13** (2026-12-05), этап 14 — гейтом **G14** (2026-12-05), вход этапа 15 — G14.
 - Этап 12 WP v1.0 (приёмка MVP) выполняется **после** G21 на расширенном объёме: в его сквозной сценарий входят территории и имитационная модель. Это зафиксировано в журнале гейтов (раздел 6) и не отменяет G12-01…G12-08.
 - Этапы 13–14 и 15–16 можно частично параллелить (модель против UI), но гейт G15 требует G14: слияние не начинается без валидации схемы.
 
@@ -511,6 +511,7 @@
 | Гейт | Дата | Результат | Перенесённые тесты Should | Дефекты P1/P2 | Решение |
 |---|---|---|---|---|---|
 | G13 | 2026-12-05 | Пройден: 944 passed, 1 skipped; ruff/mypy без замечаний | — | — | Этап 13 закрыт, версия 0.14.0; вход этапа 14 открыт |
+| G14 | 2026-12-05 | Пройден: 964 passed, 1 skipped; ruff/mypy без замечаний | — | — | Этап 14 закрыт, версия 0.15.0; вход этапа 15 открыт |
 | G14 | — | — | — | — | — |
 | G15 | — | — | — | — | — |
 | G16 | — | — | — | — | — |
@@ -583,6 +584,52 @@
 Проверки этапа: `ruff check` и `ruff format --check` — 248 файлов,
 `mypy --strict` — 157 файлов, `pytest` — **944 passed, 1 skipped**
 (skip — проверка прав файловой системы), `simorph version` → 0.14.0.
+
+#### G14: фактические проверки
+
+Стенд тот же. Схемы — файлы `schemas/profile-1.0.schema.json` и
+`profile-1.1.schema.json`, проверка идёт через `jsonschema` Draft 2020-12
+и публичные функции `core/profile/schema.py`; UI — offscreen.
+
+- G14-01 — валидный импорт: эталонный профиль `agroforce` проходит схему
+  1.1 без замечаний, импорт даёт 75 параметров, ни неизвестных полей,
+  ни замечаний; схема входит в пакет (`test_reference_profile_is_valid`,
+  `test_schema_is_packaged`).
+- G14-02 — невалидный импорт: без `territory_id` ошибка адресуется
+  `/territories/0/territory_id`; поле `owner` вне `extra` — `/owner`
+  с предупреждением; мягкий импорт сохраняет его в `extra`, строгий
+  отклоняет; CLI `check --strict` возвращает код 1 и печатает указатель
+  (`test_missing_required_field_is_reported_with_pointer`,
+  `test_extra_field_outside_extra_is_reported_with_pointer`,
+  `test_extra_field_is_preserved_in_soft_mode`,
+  `test_strict_import_rejects_extra_field`,
+  `test_strict_check_rejects_extra_field`).
+- G14-03 — выбор версии: файлы 1.0 и 1.1 валидируются каждый по своей
+  схеме; файл без `schema_version` получает предупреждение, версия
+  выбирается по структуре; `2.0` отвергается как неизвестная
+  (`test_both_versions_validate_by_their_schema`,
+  `test_version_decides_schema`, `test_missing_version_is_guessed_with_warning`,
+  `test_future_version_is_rejected`).
+- G14-04 — неизменность проекта: импорт файла с ошибкой возвращает `False`,
+  документ, sha256 профиля и стек undo не изменились, диалог получил
+  указатель (`test_import_with_schema_errors_keeps_document`).
+- G14-05 — синхронность: `build_profile_schema()` совпадает с файлами
+  в `src/simorph/schemas`, `schemas/` и `docs/schemas/`, обе схемы проходят
+  `check_schema` Draft 2020-12, у параметра ровно одно из `value`/`range`;
+  собранный wheel содержит обе схемы
+  (`test_published_schema_matches_models`,
+  `test_published_copies_are_identical`,
+  `test_schemas_are_valid_draft_2020_12`,
+  `test_parameter_needs_exactly_one_of_value_and_range`).
+- T14-06 — диалог: таблица показывает адрес и поле схемы, кнопка копирует
+  адрес, двойной щелчок переносит курсор JSON-редактора к полю
+  (`test_import_issues_dialog_lists_and_copies`,
+  `test_import_issues_dialog_jumps_to_field`,
+  `test_pointer_position_finds_nested_field`).
+
+Проверки этапа: `ruff check` и `ruff format --check` — 252 файла,
+`mypy --strict` — 159 файлов, `pytest` — **964 passed, 1 skipped**,
+`simorph version` → 0.15.0.
 
 ---
 

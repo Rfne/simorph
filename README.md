@@ -90,6 +90,16 @@ simorph profile export  examples/profiles/agroforce.json -o profile.export.json
 только в каталог из `SIMORPH_NDA_ROOTS`. Эталонные заказчики —
 `examples/profiles/`; решения — `docs/adr/0004-profile-schema-extension.md`.
 
+Файл профиля проверяется по опубликованной JSON Schema выбранной версии:
+`schemas/profile-1.1.schema.json` — целевой контракт, `profile-1.0` —
+для старых анкет. Схема генерируется из pydantic-моделей и лежит также
+в `docs/schemas/` и внутри wheel; изменить модель и забыть схему нельзя —
+это ловит тест синхронности. Ошибка адресуется JSON Pointer
+(`/territories/0/parameters/3/value`). Обязательные поля и типы блокируют
+импорт, неизвестные поля вне `extra` сохраняются с предупреждением, а
+`simorph profile check --strict` отклоняет и их. Перегенерировать схемы:
+`python scripts/build_profile_schemas.py`.
+
 ## Мир и 3D-сцена
 
 ```bash
@@ -458,7 +468,7 @@ src/simorph/
   core/         схемы разделов, канонизация, миграции, репозиторий, валидатор,
                 доступ к значениям по пути
   core/profile/ заказчик и территории, спецификация 75 параметров, импорт,
-                проекция по территории, κ/κ+, NDA, экспорт
+                проекция по территории, κ/κ+, NDA, экспорт, JSON Schema
   core/world/   сцены по территориям и их статус, раскладка, примитивы, свет,
                 погода, камеры, GT, рендер
   core/agent/   кинематика, сенсоры, актуаторы, P_hw, валидация, предпросмотр,
@@ -489,9 +499,10 @@ src/simorph/
   settings.py   настройки приложения в QSettings
   version.py    сбор версий из метаданных дистрибутивов
 tests/          unit, integration, ui, regression, golden
-scripts/        служебные скрипты (лицензии, сборка эталонных профилей)
+scripts/        служебные скрипты (лицензии, профили, схемы)
 examples/       демонстрационный проект и эталонные профили заказчиков
-docs/           TRD, WP, ADR
+schemas/        опубликованные JSON Schema профиля (контракт импорта)
+docs/           TRD, WP, ADR, копии схем
 ```
 
 ## Лицензии

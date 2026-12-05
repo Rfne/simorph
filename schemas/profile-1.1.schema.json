@@ -1,0 +1,432 @@
+{
+  "$defs": {
+    "CustomerSection": {
+      "additionalProperties": false,
+      "description": "Заказчик: общий для всех территорий проекта (TRD 16.3.1).",
+      "properties": {
+        "customer_id": {
+          "anyOf": [
+            {
+              "maxLength": 64,
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Customer Id"
+        },
+        "display_name": {
+          "maxLength": 200,
+          "minLength": 1,
+          "title": "Display Name",
+          "type": "string"
+        },
+        "extra": {
+          "additionalProperties": true,
+          "title": "Extra",
+          "type": "object"
+        },
+        "inn": {
+          "anyOf": [
+            {
+              "maxLength": 32,
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Inn"
+        },
+        "region": {
+          "anyOf": [
+            {
+              "maxLength": 200,
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Region"
+        }
+      },
+      "required": [
+        "display_name"
+      ],
+      "title": "CustomerSection",
+      "type": "object"
+    },
+    "ProfileParameter": {
+      "additionalProperties": false,
+      "description": "Один параметр профиля.\n\nПараметр задаётся либо точным значением ``value``, либо диапазоном\n``range``; одновременное отсутствие обоих считается ошибкой.",
+      "oneOf": [
+        {
+          "properties": {
+            "value": {
+              "not": {
+                "type": "null"
+              }
+            }
+          },
+          "required": [
+            "value"
+          ]
+        },
+        {
+          "properties": {
+            "range": {
+              "not": {
+                "type": "null"
+              }
+            }
+          },
+          "required": [
+            "range"
+          ]
+        }
+      ],
+      "properties": {
+        "block": {
+          "anyOf": [
+            {
+              "enum": [
+                "A",
+                "B",
+                "C",
+                "D",
+                "E",
+                "F",
+                "G",
+                "H",
+                "I",
+                "J"
+              ],
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Block",
+          "x-simorph-block": "блок профиля A–J"
+        },
+        "class": {
+          "anyOf": [
+            {
+              "enum": [
+                "C",
+                "E",
+                "M",
+                "N"
+              ],
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Class",
+          "x-simorph-class": "класс параметра: C, E, M или N"
+        },
+        "comment": {
+          "anyOf": [
+            {
+              "maxLength": 2000,
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Comment"
+        },
+        "extra": {
+          "additionalProperties": true,
+          "title": "Extra",
+          "type": "object"
+        },
+        "id": {
+          "maxLength": 64,
+          "minLength": 1,
+          "pattern": "^[\\w][\\w.\\-]*$",
+          "title": "Id",
+          "type": "string"
+        },
+        "klass": {
+          "anyOf": [
+            {
+              "enum": [
+                "C",
+                "E",
+                "M",
+                "N"
+              ],
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Class",
+          "x-simorph-class": "второе имя поля class"
+        },
+        "projection": {
+          "items": {
+            "type": "string"
+          },
+          "title": "Projection",
+          "type": "array",
+          "x-simorph-projection": "ключи векторов P_gen, P_sim, P_hw"
+        },
+        "range": {
+          "anyOf": [
+            {
+              "maxItems": 2,
+              "minItems": 2,
+              "prefixItems": [
+                {
+                  "minimum": 0.0,
+                  "type": "number"
+                },
+                {
+                  "minimum": 0.0,
+                  "type": "number"
+                }
+              ],
+              "type": "array"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Range"
+        },
+        "source": {
+          "anyOf": [
+            {
+              "maxLength": 200,
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Source"
+        },
+        "target": {
+          "anyOf": [
+            {
+              "enum": [
+                "P_gen",
+                "P_sim",
+                "P_hw"
+              ],
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Target"
+        },
+        "unit": {
+          "anyOf": [
+            {
+              "maxLength": 32,
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Unit"
+        },
+        "value": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "integer"
+            },
+            {
+              "type": "string"
+            },
+            {
+              "type": "boolean"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Value"
+        }
+      },
+      "required": [
+        "id"
+      ],
+      "title": "ProfileParameter",
+      "type": "object"
+    },
+    "TerritorySection": {
+      "additionalProperties": false,
+      "description": "Территория заказчика: параметры одного объекта автоматизации.",
+      "properties": {
+        "asset_type": {
+          "anyOf": [
+            {
+              "maxLength": 64,
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Asset Type"
+        },
+        "display_name": {
+          "maxLength": 200,
+          "minLength": 1,
+          "title": "Display Name",
+          "type": "string"
+        },
+        "excluded": {
+          "default": false,
+          "title": "Excluded",
+          "type": "boolean"
+        },
+        "excluded_at": {
+          "anyOf": [
+            {
+              "format": "date-time",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Excluded At"
+        },
+        "exclusion_reason": {
+          "anyOf": [
+            {
+              "maxLength": 512,
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Exclusion Reason"
+        },
+        "extra": {
+          "additionalProperties": true,
+          "title": "Extra",
+          "type": "object"
+        },
+        "parameters": {
+          "items": {
+            "$ref": "#/$defs/ProfileParameter"
+          },
+          "title": "Parameters",
+          "type": "array"
+        },
+        "source": {
+          "anyOf": [
+            {
+              "maxLength": 512,
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Source"
+        },
+        "source_hash": {
+          "anyOf": [
+            {
+              "maxLength": 128,
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Source Hash"
+        },
+        "territory_id": {
+          "maxLength": 64,
+          "minLength": 1,
+          "pattern": "^[\\w][\\w.\\-]*$",
+          "title": "Territory Id",
+          "type": "string"
+        }
+      },
+      "required": [
+        "territory_id",
+        "display_name",
+        "parameters"
+      ],
+      "title": "TerritorySection",
+      "type": "object"
+    }
+  },
+  "$id": "https://simorph.local/schemas/profile-1.1.schema.json",
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "additionalProperties": false,
+  "description": "Профиль заказчика simorph: заказчик и территории (1.1) или плоский список параметров (1.0).",
+  "properties": {
+    "customer": {
+      "$ref": "#/$defs/CustomerSection"
+    },
+    "extra": {
+      "additionalProperties": true,
+      "title": "Extra",
+      "type": "object"
+    },
+    "nda": {
+      "default": false,
+      "title": "Nda",
+      "type": "boolean"
+    },
+    "schema_version": {
+      "const": "1.1",
+      "title": "Schema Version",
+      "type": "string"
+    },
+    "territories": {
+      "items": {
+        "$ref": "#/$defs/TerritorySection"
+      },
+      "title": "Territories",
+      "type": "array"
+    }
+  },
+  "required": [
+    "schema_version",
+    "customer",
+    "territories"
+  ],
+  "title": "simorph profile 1.1",
+  "type": "object"
+}

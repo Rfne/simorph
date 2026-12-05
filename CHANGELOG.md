@@ -5,6 +5,41 @@
 
 ## [Unreleased]
 
+## [0.15.0] — 2026-12-05
+
+Этап 14 «JSON Schema профиля и валидация импорта» (Addendum A).
+
+### Добавлено
+
+- Опубликованные схемы `schemas/profile-1.0.schema.json` и
+  `schemas/profile-1.1.schema.json`: Draft 2020-12, локальный `$id`
+  `https://simorph.local/schemas/…`, `const` для `schema_version`,
+  `additionalProperties: false` у известных объектов, `oneOf` «ровно одно
+  из `value`/`range`» и аннотации `x-simorph-block/class/projection`.
+  Те же файлы входят в wheel (`package-data`) и публикуются
+  в `docs/schemas/`.
+- `core/profile/schema.py`: генерация схем из pydantic-моделей, выбор версии
+  по `schema_version` (а при его отсутствии — по структуре файла), проверка
+  `jsonschema` не более чем на 50 ошибок, JSON Pointer и путь в схеме
+  у каждой ошибки, `pointer_position()` для перехода к полю в тексте.
+- Строгий импорт: `import_profile_payload(..., strict=True)` и
+  `simorph profile check --strict` отклоняют неизвестные поля вне `extra`;
+  в мягком режиме они сохраняются в `extra` с предупреждением.
+- Диалог ошибок импорта в редакторе профиля: важность, адрес, поле схемы
+  и текст; копирование адреса и переход к полю двойным щелчком
+  (`ui/profile_import.py`). При ошибках проект не меняется.
+- `scripts/build_profile_schemas.py` публикует схемы в `src/simorph/schemas`,
+  `schemas/` и `docs/schemas/`.
+- Тесты этапа 14: `test_profile_schema.py` (G14-01…G14-05), UI-тесты
+  диалога и неизменности документа, CLI-тест `--strict`.
+
+### Изменено
+
+- Зависимость `jsonschema>=4.23` (runtime) и `types-jsonschema` (dev).
+- Пути ошибок импорта профиля — JSON Pointer
+  (`/territories/0/territory_id`), а не точечный путь pydantic.
+- Версия приложения — 0.15.0.
+
 ## [0.14.0] — 2026-12-05
 
 Этап 13 «Модель профиля-территорий и миграция» (Addendum A).

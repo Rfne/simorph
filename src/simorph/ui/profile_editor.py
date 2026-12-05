@@ -43,12 +43,13 @@ from PySide6.QtWidgets import (
 )
 
 from simorph.core.errors import ProjectError, ProjectValidationError
-from simorph.core.issues import Issue
+from simorph.core.issues import Issue, Severity
 from simorph.core.models.profile import ProfileParameter, ProfileSection, TerritorySection
 from simorph.core.profile import (
     BLOCK_TITLES,
     NdaViolation,
     ProjectionResult,
+    SchemaIssue,
     UnknownField,
     completeness,
     export_profile_payload,
@@ -56,12 +57,14 @@ from simorph.core.profile import (
     parse_profile_json,
     project_profile,
     territory_completeness,
+    validate_profile_payload,
 )
 from simorph.core.profile.exporting import dump_profile_export
 from simorph.core.profile.projection import project_territory
 from simorph.settings import ApplicationSettings
 from simorph.ui.commands import DocumentStore
 from simorph.ui.json_editor import JsonEditor
+from simorph.ui.profile_import import ImportIssuesDialog
 
 __all__ = ["ProfileEditor"]
 
@@ -511,6 +514,18 @@ class ProfileEditor(QWidget):
         self._editor.setPlainText(text)
         self._suppress = False
         self._dirty = True
+        try:
+            payload = parse_profile_json(text)
+        except ProjectError as exc:
+            line = getattr(exc, "line", None)
+            if line is not None:
+                self._editor.highlight_error(line, getattr(exc, "column", 1))
+            self._set_error(str(exc))
+            return False
+        issues = validate_profile_payload(payload)
+        if any(item.severity is Severity.ERROR for item in issues):
+            self._report_schema_issues(issues, text)
+            return False
         if not self.check_text():
             return False
         if not self.apply_text():
@@ -520,6 +535,12 @@ class ProfileEditor(QWidget):
             f"импортировано: {target.name}; неизвестных полей {len(self._unknown)}"
         )
         return True
+
+    def _report_schema_issues(self, issues: list[SchemaIssue], text: str) -> None:
+        """Показывает ошибки схемы; проект при этом не меняется."""
+        errors = [item for item in issues if item.severity is Severity.ERROR]
+        self._set_error("\n".join(f"{item.pointer}: {item.message}" for item in errors))
+        ImportIssuesDialog(errors, editor=self._editor, text=text, parent=self).exec()
 
     def export_file(self, path: Path | None = None) -> bool:
         """Пишет профиль с версией и хэшем, соблюдая изоляцию NDA."""
