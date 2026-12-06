@@ -132,7 +132,7 @@ def exercise_issues(
                 issue(
                     IssueCode.DANGLING_REFERENCE,
                     f"{mission_prefix}.agent_id",
-                    f"агент {mission.agent_id!r} не указан в agents упражнения",
+                    f"агент {mission.agent_id!r} не указан в составе тестовой миссии",
                 )
             )
         issues += mission_issues(

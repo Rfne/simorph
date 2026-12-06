@@ -90,7 +90,7 @@ def seed_report_database(database: Path, *, run_id: str = REPORT_RUN_ID) -> Path
                 seed=20261120,
                 reason="миссия завершена",
                 config={"duration_s": 2.0, "scale": 1.0},
-                app_version="0.16.0",
+                app_version="0.17.0",
             )
         )
         store.write_metrics(

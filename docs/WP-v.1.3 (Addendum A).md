@@ -513,7 +513,7 @@
 | G13 | 2026-12-05 | Пройден: 944 passed, 1 skipped; ruff/mypy без замечаний | — | — | Этап 13 закрыт, версия 0.14.0; вход этапа 14 открыт |
 | G14 | 2026-12-05 | Пройден: 964 passed, 1 skipped; ruff/mypy без замечаний | — | — | Этап 14 закрыт, версия 0.15.0; вход этапа 15 открыт |
 | G15 | 2026-12-06 | Пройден: 1004 passed, 1 skipped; ruff/mypy без замечаний | — | — | Этап 15 закрыт, версия 0.16.0; вход этапа 16 открыт |
-| G16 | — | — | — | — | — |
+| G16 | 2026-12-06 | Пройден: 1041 passed, 1 skipped; ruff/mypy без замечаний | — | — | Этап 16 закрыт, версия 0.17.0; вход этапа 17 открыт |
 | G17 | — | — | — | — | — |
 | G18 | — | — | — | — | — |
 | G19 | — | — | — | — | — |
@@ -703,6 +703,103 @@
 Проверки этапа: `ruff check` и `ruff format --check` — 252 файла,
 `mypy --strict` — 161 файл, `pytest` — **1004 passed, 1 skipped**,
 `simorph version` → 0.16.0.
+
+#### G16: фактические проверки
+
+Стенд тот же: Python 3.13.7, Windows 10, прогон через `pytest`, UI — offscreen.
+Проверки идут через публичные точки интерфейса — `MainWindow.tree_model`,
+`MainWindow.tree_view`, `MainWindow.context_menu_for`, `MainWindow.build_models`,
+`MainWindow.toggle_territory`, `MainWindow.open_section` — и через ядро
+(`core/naming.py`, `core/mission/validation.py`), то есть тем же путём,
+что пользователь. Новый файл — `tests/test_tree_view.py`.
+
+- G16-01 — одна колонка и направляющие: `columnCount() == 1`,
+  `HEADERS == ("Объект",)`, заголовок раздела — «Объект»; вид дерева
+  с `indentation() == 0`, `rootIsDecorated() == False`,
+  без чередования фона; значение (`world.seed`) приходит ролью
+  `VALUE_ROLE` в той же строке, что и подпись; зона шеврона считается
+  по глубине; делегат рисует строки без исключений; переключение
+  плотности «Подробный» меняет высоту строки и делегата вкладки,
+  но не корневой узел модели и не число строк; JSON-панель профиля
+  остаётся режимом «Исходник»
+  (`test_tree_has_single_object_column`,
+  `test_view_uses_guides_instead_of_indentation`,
+  `test_value_is_drawn_in_the_same_row`,
+  `test_density_titles_are_compact_normal_detailed`,
+  `test_density_switches_without_rebuilding_model`,
+  `test_chevron_zone_follows_depth`,
+  `test_delegate_paints_rows`,
+  `test_profile_keeps_json_source_panel`).
+- G16-02 — состав дерева: у территории ровно десять групп, их буквы
+  и подписи совпадают с `BLOCK_TITLES`, отдельных параметров в дереве
+  нет, а путь `profile.territories.0.parameters.0` разрешается в группу
+  `A`; исключённая территория отдаёт `EXCLUDED_ROLE` и пометку
+  «(исключена)»; «Мир» содержит территории и элементы сцен с буквами
+  `З`, `Б`, `О`, `Д`, `В`, исключённой территории в «Мире» нет
+  (`test_profile_territory_lists_ten_blocks`,
+  `test_parameter_path_resolves_to_block_group`,
+  `test_excluded_territory_is_marked`,
+  `test_world_lists_scene_elements`,
+  `test_world_hides_excluded_territory`).
+- G16-03 — меню профиля: «Создать „3D-модели“» строит сцены всех
+  неисключённых территорий одной командой undo и открывает «3D-сцену»;
+  повторный вызов не меняет хэши раскладки и не добавляет шаг undo;
+  статус сцены в «Мире» и в «Профиле» становится `stale` сразу после
+  правки параметра с проекцией
+  (`test_profile_menu_builds_all_models`,
+  `test_world_status_follows_profile_edits`).
+- G16-04 — меню территории: четыре пункта в порядке «Редактор»,
+  «Создать 3D-модель», «Имитационная модель», «Исключить из проекта»;
+  «Редактор» и двойной щелчок открывают «Профиль» с `T-01`;
+  «Создать 3D-модель» даёт сцену `actual` и открывает её; третий пункт
+  открывает вкладку симуляции; четвёртый исключает территорию, после
+  чего подпись меняется на «Вернуть в проект», а строка состояния
+  получает пометку «без территорий»; у поля меню нет
+  (`test_territory_menu_actions`,
+  `test_territory_menu_opens_profile`,
+  `test_territory_menu_builds_single_scene`,
+  `test_territory_menu_opens_simulation`,
+  `test_territory_menu_toggles_exclusion`,
+  `test_double_click_opens_profile`,
+  `test_unknown_node_has_no_menu`).
+- G16-05 — меню мира: три пункта «Просмотр», «Имитационная модель»,
+  «Перестроить 3D-модель»; «Просмотр» и двойной щелчок дают один и тот
+  же результат — вкладку «3D-сцена» с территорией `T-01`;
+  «Перестроить» делает сцену `actual`, не открывает симуляцию
+  и оставляет текущей «3D-сцену»
+  (`test_world_menu_actions`,
+  `test_world_menu_preview_matches_double_click`,
+  `test_world_menu_opens_simulation`,
+  `test_world_menu_rebuild_does_not_run_simulation`).
+- G16-06 — имя проекта: одна неисключённая территория даёт её
+  `display_name`, несколько — заказчика, исключённые не считаются,
+  все исключены — заказчик и признак `has_no_active_territories`;
+  введённое имя не перезаписывается, а сохранение с подставленным
+  именем пишет его в файл; сохранение с ручным именем не добавляет
+  команду undo
+  (`test_default_name_uses_single_territory`,
+  `test_default_name_uses_customer_for_several`,
+  `test_default_name_skips_excluded_territories`,
+  `test_all_excluded_flags_no_territories`,
+  `test_apply_default_name_keeps_manual_name`,
+  `test_save_applies_default_name`,
+  `test_save_keeps_entered_name`).
+- G16-07 — переименование: раздел в дереве, заголовок вкладки и
+  `SECTION_TITLES` — «Тестовые миссии»; проект открывается с ключом
+  `exercises` и выгружается с ним же; валидатор говорит «не указан
+  в составе тестовой миссии»
+  (`test_exercises_section_is_test_missions`,
+  `test_old_project_keeps_exercises_key`,
+  `test_validator_mentions_test_missions`).
+- Режим «только чтение»: действия «Создать „3D-модели“», «Создать
+  3D-модель», «Перестроить 3D-модель» и «Исключить из проекта» погашены,
+  `build_models()` возвращает пустой список, `toggle_territory()`
+  возвращает `False` и пишет «только для чтения»
+  (`test_actions_are_disabled_in_read_only`).
+
+Проверки этапа: `ruff check` и `ruff format --check` — 255 файлов,
+`mypy --strict` — 163 файла, `pytest` — **1041 passed, 1 skipped**,
+`simorph version` → 0.17.0.
 
 ---
 

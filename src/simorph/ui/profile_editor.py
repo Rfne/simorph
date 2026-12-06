@@ -339,6 +339,18 @@ class ProfileEditor(QWidget):
         if territory is not None:
             self._update_territory_preview(territory)
 
+    def select_territory(self, territory_id: str) -> bool:
+        """Показывает территорию по идентификатору (TRD 16.6)."""
+        for index, item in enumerate(self.section.territories):
+            if item.territory_id != territory_id:
+                continue
+            self._territory_index = index
+            self._fill_territories()
+            self._rebuild_table()
+            self._update_territory_preview(item)
+            return True
+        return False
+
     # --- JSON -----------------------------------------------------------
 
     def _on_text_changed(self) -> None:

@@ -19,13 +19,14 @@ from PySide6.QtCore import Qt, QTimer
 from PySide6.QtGui import QAction, QActionGroup, QCloseEvent, QKeySequence
 from PySide6.QtWidgets import (
     QApplication,
+    QComboBox,
     QDockWidget,
     QFileDialog,
     QLabel,
     QLineEdit,
     QMainWindow,
+    QMenu,
     QMessageBox,
-    QTreeView,
     QWidget,
 )
 from shiboken6 import isValid
@@ -34,12 +35,16 @@ from simorph.core.errors import ProjectError, StaleLockError
 from simorph.core.factory import new_project
 from simorph.core.issues import Issue
 from simorph.core.models.project import ProjectDocument
+from simorph.core.naming import NO_TERRITORIES_NOTE, apply_default_name, has_no_active_territories
+from simorph.core.profile import exclude_territory, restore_territory
 from simorph.core.validation import validate_document
+from simorph.core.world import ensure_scenes, mark_scene_built, scene_status
 from simorph.settings import THEMES, ApplicationSettings
 from simorph.ui import theme
 from simorph.ui.agent_view import AgentView
 from simorph.ui.commands import DocumentStore
 from simorph.ui.inspector import InspectorPanel
+from simorph.ui.json_tree import DENSITY_TITLES, JsonTreeView, TreeDensity
 from simorph.ui.logs_view import LogsView
 from simorph.ui.mission_view import MissionView
 from simorph.ui.pipeline_view import PipelineView
@@ -51,7 +56,7 @@ from simorph.ui.section_editor import SectionEditor
 from simorph.ui.session import ProjectSession
 from simorph.ui.simulation_view import SimulationView
 from simorph.ui.tabs import EditorTabs
-from simorph.ui.tree_model import PATH_ROLE, ProjectTreeModel
+from simorph.ui.tree_model import PATH_ROLE, ProjectTreeModel, TreeNode
 from simorph.ui.validation_panel import ValidationPanel
 
 __all__ = [
@@ -76,7 +81,7 @@ SECTION_TITLES: dict[str, str] = {
     "profile": "Профиль",
     "world": "Мир",
     "agents": "Агенты",
-    "exercises": "Упражнения",
+    "exercises": "Тестовые миссии",
     "pipelines": "Конвейеры",
     "reports": "Отчёты",
 }
@@ -128,17 +133,15 @@ class MainWindow(QMainWindow):
         self._section_editors: dict[str, QWidget] = {}
         self._current_theme = theme.apply_theme(_app(), self._settings.theme)
         self._confirmations_enabled = True
+        self._context_territory = ""
 
         self.setWindowTitle("simorph")
         self.resize(1280, 800)
 
         self._model = ProjectTreeModel(self)
-        self._tree = QTreeView()
+        self._tree = JsonTreeView()
         self._tree.setModel(self._model)
-        self._tree.setUniformRowHeights(True)
-        self._tree.setAlternatingRowColors(True)
         self._tree.setSortingEnabled(False)
-        self._tree.header().setStretchLastSection(True)
 
         self._inspector = InspectorPanel(self._store)
         self._validation = ValidationPanel()
@@ -271,6 +274,32 @@ class MainWindow(QMainWindow):
         self.action_logs.setToolTip("Журнал прогонов: ряды, фильтры и экспорт")
         self.action_logs.triggered.connect(lambda: self.open_logs())
 
+        # Действия контекстных меню дерева (TRD 16.6): раздел «Профиль»,
+        # территория в «Профиле» и территория в «Мире».
+        self.action_build_models = QAction("Создать „3D-модели“", self)
+        self.action_build_models.setToolTip(
+            "Построить 3D-модели всех неисключённых территорий раздела"
+        )
+        self.action_build_models.triggered.connect(lambda: self.build_models(open_scene=True))
+
+        self.action_territory_editor = QAction("Редактор", self)
+        self.action_territory_editor.triggered.connect(self._open_context_territory)
+
+        self.action_territory_scene = QAction("Создать 3D-модель", self)
+        self.action_territory_scene.triggered.connect(self._build_context_territory)
+
+        self.action_territory_simulation = QAction("Имитационная модель", self)
+        self.action_territory_simulation.triggered.connect(lambda: self.open_simulation())
+
+        self.action_territory_exclude = QAction("Исключить из проекта", self)
+        self.action_territory_exclude.triggered.connect(self._toggle_context_territory)
+
+        self.action_world_preview = QAction("Просмотр", self)
+        self.action_world_preview.triggered.connect(self._open_context_scene)
+
+        self.action_world_rebuild = QAction("Перестроить 3D-модель", self)
+        self.action_world_rebuild.triggered.connect(self._rebuild_context_scene)
+
         self._theme_group = QActionGroup(self)
         self._theme_actions: dict[str, QAction] = {}
         for name in THEMES:
@@ -346,9 +375,18 @@ class MainWindow(QMainWindow):
         self._filter_edit.textChanged.connect(self._on_filter_changed)
         toolbar.addWidget(self._filter_edit)
 
+        self._density_box = QComboBox()
+        self._density_box.setToolTip("Плотность строк дерева")
+        for density in TreeDensity:
+            self._density_box.addItem(DENSITY_TITLES[density], density.value)
+        self._density_box.setCurrentIndex(self._density_box.findData(TreeDensity.NORMAL.value))
+        self._density_box.currentIndexChanged.connect(self._on_density_changed)
+        toolbar.addWidget(self._density_box)
+
     def _connect_signals(self) -> None:
         self._tree.selectionModel().currentChanged.connect(self._on_tree_current_changed)
         self._tree.doubleClicked.connect(self._on_tree_activated)
+        self._tree.customContextMenuRequested.connect(self._on_tree_context_menu)
         self._inspector.navigate_requested.connect(self.navigate_to)
         self._validation.navigate_requested.connect(self.navigate_to)
         self._search.navigate_requested.connect(self.navigate_to)
@@ -388,6 +426,10 @@ class MainWindow(QMainWindow):
         self._inspector.set_read_only(read_only)
         self.action_save.setEnabled(not read_only)
         self.action_save_as.setEnabled(not read_only)
+        self.action_build_models.setEnabled(not read_only)
+        self.action_territory_scene.setEnabled(not read_only)
+        self.action_world_rebuild.setEnabled(not read_only)
+        self.action_territory_exclude.setEnabled(not read_only)
 
     def _on_document_changed(self, document: ProjectDocument) -> None:
         self._model.set_document(document)
@@ -452,6 +494,11 @@ class MainWindow(QMainWindow):
         return list(self._issues)
 
     @property
+    def status_text(self) -> str:
+        """Текст статус-бара: доступ, пометки и счётчики."""
+        return self._status_label.text()
+
+    @property
     def store(self) -> DocumentStore:
         return self._store
 
@@ -474,7 +521,7 @@ class MainWindow(QMainWindow):
         return self._model
 
     @property
-    def tree_view(self) -> QTreeView:
+    def tree_view(self) -> JsonTreeView:
         return self._tree
 
     @property
@@ -550,13 +597,208 @@ class MainWindow(QMainWindow):
         if isinstance(path, str):
             self._inspector.show_path(path)
 
-    def _on_tree_activated(self, index: Any) -> None:
-        """Двойной клик по группе открывает раздел во вкладке."""
+    def _node_for_index(self, index: Any) -> TreeNode | None:
+        """Узел дерева по индексу Qt."""
         if index is None or not index.isValid():
-            return
+            return None
         path = index.data(PATH_ROLE)
-        if isinstance(path, str) and path in SECTION_TITLES:
-            self.open_section(path)
+        if not isinstance(path, str):
+            return None
+        return self._model.node_for_path(path)
+
+    def _on_tree_activated(self, index: Any) -> None:
+        """Двойной клик: раздел, территория «Профиля» или сцена «Мира»."""
+        node = self._node_for_index(index)
+        if node is None:
+            return
+        if node.path in SECTION_TITLES:
+            self.open_section(node.path)
+        elif node.territory_id and node.section == "profile":
+            self.open_territory(node.territory_id)
+        elif node.territory_id and node.section == "world":
+            self.open_scene(territory_id=node.territory_id)
+
+    def _on_tree_context_menu(self, position: Any) -> None:
+        """Контекстное меню зависит от узла (TRD 16.6)."""
+        node = self._node_for_index(self._tree.indexAt(position))
+        menu = self.context_menu_for(node)
+        if menu is None:
+            return
+        menu.exec(self._tree.viewport().mapToGlobal(position))
+
+    def context_menu_for(self, node: TreeNode | None) -> QMenu | None:
+        """Меню узла: раздел, территория «Профиля» или сцена «Мира»."""
+        if node is None:
+            return None
+        menu = QMenu(self)
+        if node.path == "profile":
+            menu.addAction(self.action_build_models)
+        elif node.path == "world":
+            menu.addAction(self.action_territory_simulation)
+        elif node.section == "profile" and node.territory_id:
+            self._prepare_exclusion_action(node.territory_id)
+            menu.addAction(self.action_territory_editor)
+            menu.addAction(self.action_territory_scene)
+            menu.addAction(self.action_territory_simulation)
+            menu.addAction(self.action_territory_exclude)
+        elif node.section == "world" and node.territory_id:
+            menu.addAction(self.action_world_preview)
+            menu.addAction(self.action_territory_simulation)
+            menu.addAction(self.action_world_rebuild)
+        else:
+            return None
+        self._context_territory = node.territory_id
+        return menu
+
+    def _prepare_exclusion_action(self, territory_id: str) -> None:
+        """Подпись «Исключить» / «Вернуть» по состоянию территории."""
+        territory = self._store.document.profile.territory(territory_id)
+        excluded = bool(territory is not None and territory.excluded)
+        self.action_territory_exclude.setText(
+            "Вернуть в проект" if excluded else "Исключить из проекта"
+        )
+        self.action_territory_exclude.setEnabled(not self._session.read_only)
+
+    def _open_context_territory(self) -> None:
+        if self._context_territory:
+            self.open_territory(self._context_territory)
+
+    def _build_context_territory(self) -> None:
+        if not self._context_territory:
+            return
+        self.build_models(territory_ids=[self._context_territory])
+        self.open_scene(territory_id=self._context_territory)
+
+    def _open_context_scene(self) -> None:
+        if self._context_territory:
+            self.open_scene(territory_id=self._context_territory)
+
+    def _rebuild_context_scene(self) -> None:
+        if not self._context_territory:
+            return
+        self.build_models(territory_ids=[self._context_territory], force=True)
+        self.open_scene(territory_id=self._context_territory)
+
+    def _toggle_context_territory(self) -> None:
+        if self._context_territory:
+            self.toggle_territory(self._context_territory)
+
+    def _on_density_changed(self, _index: int = -1) -> None:
+        """Плотность строк меняется без перестройки модели."""
+        value = self._density_box.currentData()
+        if not isinstance(value, str):
+            return
+        self._tree.set_density(value)
+        for editor in self._section_editors.values():
+            if isinstance(editor, SectionEditor):
+                editor.view.set_density(value)
+
+    @property
+    def tree_density(self) -> TreeDensity:
+        return self._tree.density
+
+    # --- территории и сцены ----------------------------------------------
+
+    def build_models(
+        self,
+        *,
+        territory_ids: list[str] | None = None,
+        force: bool = False,
+        open_scene: bool = False,
+    ) -> list[str]:
+        """Строит 3D-модели неисключённых территорий (TRD 16.6).
+
+        Актуальные сцены не трогаются, отсутствующие создаются, устаревшие
+        пересобираются. ``force`` пересобирает и актуальные — это
+        «Перестроить 3D-модель». Возвращает идентификаторы собранных сцен.
+        """
+        if self._session.read_only:
+            self._status_label.setText("проект открыт только для чтения")
+            return []
+        document = self._store.document
+        profile = document.profile
+        world = ensure_scenes(document.world, profile)
+        targets = {item.territory_id for item in profile.active_territories()}
+        if territory_ids is not None:
+            targets &= set(territory_ids)
+
+        scenes = []
+        built: list[str] = []
+        for scene in world.scenes:
+            if scene.territory_id not in targets:
+                scenes.append(scene)
+                continue
+            if not force and scene_status(scene, world, profile) == "actual":
+                scenes.append(scene)
+                continue
+            updated = scene.model_copy()
+            mark_scene_built(updated, world, profile)
+            scenes.append(updated)
+            built.append(updated.territory_id)
+
+        if built:
+            after = document.model_copy(
+                update={"world": world.model_copy(update={"scenes": scenes})}
+            )
+            self._store.set_document(after, text="сборка 3D-моделей")
+            self._status_label.setText(
+                "3D-модели собраны: " + ", ".join(built) if built else "нечего собирать"
+            )
+        elif not targets:
+            self._status_label.setText("нечего собирать: все территории исключены")
+        if open_scene:
+            first = built[0] if built else (sorted(targets)[0] if targets else None)
+            if first is not None:
+                self.open_scene(territory_id=first)
+        return built
+
+    def toggle_territory(self, territory_id: str) -> bool:
+        """Исключает территорию или возвращает её в проект (TRD 16.3.3)."""
+        if self._session.read_only:
+            self._status_label.setText("проект открыт только для чтения")
+            return False
+        document = self._store.document
+        territory = document.profile.territory(territory_id)
+        if territory is None:
+            return False
+        if not territory.excluded and not self._confirm_exclusion(territory_id):
+            return False
+        if territory.excluded:
+            result = restore_territory(document.profile, territory_id)
+            text = f"возврат территории {territory_id}"
+        else:
+            result = exclude_territory(document.profile, territory_id)
+            text = f"исключение территории {territory_id}"
+        scenes = [
+            scene.model_copy(update={"status": "stale"})
+            if scene.territory_id == territory_id
+            else scene
+            for scene in document.world.scenes
+        ]
+        after = document.model_copy(
+            update={
+                "profile": result.section,
+                "world": document.world.model_copy(update={"scenes": scenes}),
+            }
+        )
+        self._store.set_document(after, text=text)
+        return True
+
+    def _confirm_exclusion(self, territory_id: str) -> bool:
+        if not self._confirmations_enabled:
+            return True
+        territory = self._store.document.profile.territory(territory_id)
+        title = f"{territory_id} · {territory.display_name}" if territory else territory_id
+        answer = QMessageBox.question(
+            self,
+            "Исключить территорию",
+            f"Исключить {title} из проекта?\n\n"
+            "Территория останется в файле, но не попадёт в проекцию, сцены, "
+            "датасет, отчёты и сводные κ/κ+. Вернуть её можно из меню территории.",
+            QMessageBox.StandardButton.Yes | QMessageBox.StandardButton.Cancel,
+            QMessageBox.StandardButton.Cancel,
+        )
+        return answer == QMessageBox.StandardButton.Yes
 
     # --- вкладки редакторов ----------------------------------------------
 
@@ -602,18 +844,33 @@ class MainWindow(QMainWindow):
         self._section_editors[section] = editor
         return editor
 
-    def _make_scene_view(self) -> SceneView:
-        view = SceneView(self._store.document, self._settings)
+    def _make_scene_view(self, territory_id: str | None = None) -> SceneView:
+        view = SceneView(self._store.document, self._settings, territory_id=territory_id)
         self._section_editors[SCENE_KEY] = view
         return view
 
-    def open_scene(self) -> int:
-        """Открывает вкладку 3D-сцены или активирует уже открытую."""
+    def open_scene(self, territory_id: str | None = None) -> int:
+        """Открывает вкладку 3D-сцены или переключает её на территорию."""
         existing = self._tabs.index_of(SCENE_KEY)
         if existing >= 0:
             self._tabs.setCurrentIndex(existing)
+            view = self._section_editors.get(SCENE_KEY)
+            if territory_id and isinstance(view, SceneView):
+                view.select_territory(territory_id)
             return existing
-        return self._tabs.open_editor(SCENE_KEY, SCENE_TITLE, self._make_scene_view())
+        return self._tabs.open_editor(
+            SCENE_KEY,
+            SCENE_TITLE,
+            self._make_scene_view(territory_id),
+        )
+
+    def open_territory(self, territory_id: str) -> int:
+        """Открывает «Профиль» с выбранной территорией (TRD 16.6)."""
+        index = self.open_section("profile")
+        editor = self._section_editors.get("profile")
+        if isinstance(editor, ProfileEditor):
+            editor.select_territory(territory_id)
+        return index
 
     def _make_agent_view(self) -> AgentView:
         view = AgentView(self._store.document, self._settings)
@@ -842,6 +1099,9 @@ class MainWindow(QMainWindow):
         return self._save_to(Path(chosen[0]))
 
     def _save_to(self, path: Path) -> bool:
+        named = apply_default_name(self._store.document)
+        if named is not self._store.document:
+            self._store.set_document(named, text="имя проекта")
         try:
             self._session.save(self._store.document, path=path)
         except ProjectError as exc:
@@ -921,7 +1181,12 @@ class MainWindow(QMainWindow):
         if not isValid(self._store.stack):
             return
         mark = " *" if self._store.is_modified else ""
-        name = self._session.path.name if self._session.path is not None else "без имени"
+        document_name = self._store.document.name
+        file_name = self._session.path.name if self._session.path is not None else ""
+        if file_name and file_name != document_name:
+            name = f"{document_name} ({file_name})"
+        else:
+            name = document_name or "без имени"
         access = " [только чтение]" if self._session.read_only else ""
         self.setWindowTitle(f"simorph — {name}{mark}{access}")
         self.setWindowModified(self._store.is_modified)
@@ -929,8 +1194,11 @@ class MainWindow(QMainWindow):
     def _update_status(self) -> None:
         errors = sum(1 for item in self._issues if item.severity == "error")
         warnings = len(self._issues) - errors
+        note = (
+            f"{NO_TERRITORIES_NOTE} · " if has_no_active_territories(self._store.document) else ""
+        )
         self._status_label.setText(
-            f"{self._read_only_prefix()}объектов: {len(self._model.walk())}"
+            f"{self._read_only_prefix()}{note}объектов: {len(self._model.walk())}"
             f" · ошибок: {errors} · предупреждений: {warnings}"
         )
 

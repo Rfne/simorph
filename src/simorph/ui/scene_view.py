@@ -67,11 +67,14 @@ class SceneView(QWidget):
         document: ProjectDocument,
         settings: ApplicationSettings,
         parent: QWidget | None = None,
+        *,
+        territory_id: str | None = None,
     ) -> None:
         super().__init__(parent)
         self._settings = settings
         self._document = document
-        self._scene = Scene(document.world, document.profile)
+        self._territory_id = territory_id
+        self._scene = Scene(document.world, document.profile, territory_id=territory_id)
         self._camera = _initial_camera(document)
         self._interacting = False
         self._frame_ms = 0.0
@@ -158,6 +161,11 @@ class SceneView(QWidget):
     @property
     def scene(self) -> Scene:
         return self._scene
+
+    @property
+    def territory_id(self) -> str | None:
+        """Территория открытой сцены; ``None`` — первая сцена мира."""
+        return self._territory_id
 
     @property
     def camera(self) -> OrbitCamera:
@@ -263,6 +271,20 @@ class SceneView(QWidget):
         """Откладывает пересборку: правка в инспекторе не должна тормозить."""
         self._document = document
         self._rebuild_timer.start()
+
+    def select_territory(self, territory_id: str) -> None:
+        """Переключает окно на сцену другой территории (TRD 16.6)."""
+        if territory_id == self._territory_id:
+            return
+        self._territory_id = territory_id
+        stats = self._scene.rebuild(
+            self._document.world,
+            self._document.profile,
+            territory_id=territory_id,
+        )
+        self._camera = _initial_camera(self._document)
+        self._update_status(stats)
+        self._render()
 
     def _rebuild_now(self) -> None:
         if self._disposed:

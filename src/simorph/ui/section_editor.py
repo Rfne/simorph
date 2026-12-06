@@ -13,8 +13,9 @@
 from __future__ import annotations
 
 from PySide6.QtCore import QModelIndex, Signal
-from PySide6.QtWidgets import QTreeView, QVBoxLayout, QWidget
+from PySide6.QtWidgets import QVBoxLayout, QWidget
 
+from simorph.ui.json_tree import JsonTreeView
 from simorph.ui.tree_model import PATH_ROLE, ProjectTreeModel
 
 __all__ = ["SectionEditor"]
@@ -37,12 +38,8 @@ class SectionEditor(QWidget):
         self._section = section
         self.setObjectName(f"editor_{section}")
 
-        self._view = QTreeView()
+        self._view = JsonTreeView()
         self._view.setModel(model)
-        self._view.setUniformRowHeights(True)
-        self._view.setAlternatingRowColors(True)
-        self._view.setRootIsDecorated(True)
-        self._view.header().setStretchLastSection(True)
         self._view.activated.connect(self._on_activated)
         self._view.doubleClicked.connect(self._on_activated)
 
@@ -56,7 +53,7 @@ class SectionEditor(QWidget):
         return self._section
 
     @property
-    def view(self) -> QTreeView:
+    def view(self) -> JsonTreeView:
         return self._view
 
     def refresh(self) -> None:

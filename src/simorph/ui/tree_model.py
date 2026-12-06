@@ -1,13 +1,21 @@
-"""Модель дерева проекта (T2-02).
+"""Модель дерева проекта (T2-02, T16-01…T16-03).
 
 Дерево строится из документа обобщённо: корень — проект, шесть групп —
 разделы, дальше сущности и их поля. Путь узла совпадает с путём pydantic
 (``agents.0.sensors.1.id``), поэтому замечания валидатора ложатся на узлы
 без пересчёта, а переход по ошибке — это поиск узла по пути.
 
-Бейдж — счётчик ошибок в поддереве: ошибка на поле поднимается до группы,
-поэтому свёрнутая ветка всё равно показывает проблему. Фильтр оставляет
-узел, если совпал он сам или кто-то из потомков.
+Два раздела строятся по правилам TRD 16.5: в «Профиле» потомки территории —
+десять групп параметров A–J, а не отдельные параметры; в «Мире» — территории
+и элементы их сцен. Остальные разделы остаются обобщёнными.
+
+Дерево одноколоночное: значение, тип, статус и пометки отдаются отдельными
+ролями, а рисует их делегат ``ui/json_tree.py``. ``DisplayRole`` остаётся
+подписью с бейджем, чтобы дерево читалось программами доступности.
+
+Бейдж — счётчик ошибок в поддереве: ошибка на параметре поднимается до
+группы A–J, поэтому свёрнутая ветка всё равно показывает проблему. Фильтр
+оставляет узел, если совпал он сам или кто-то из потомков.
 """
 
 from __future__ import annotations
@@ -27,12 +35,27 @@ from PySide6.QtCore import (
 from PySide6.QtGui import QColor, QFont
 
 from simorph.core.issues import Issue, Severity
+from simorph.core.models.profile import ProfileSection, TerritorySection
 from simorph.core.models.project import ProjectDocument
+from simorph.core.models.world import WorldSection
+from simorph.core.profile.spec import BLOCK_TITLES
+from simorph.core.world.status import scene_status
 from simorph.ui.icons import GROUP_COLORS, letter_icon
 
 __all__ = [
+    "BADGE_ROLE",
+    "DEPTH_ROLE",
+    "DETAIL_ROLE",
+    "EXCLUDED_ROLE",
     "FIELD_TITLES",
+    "KIND_ROLE",
+    "LABEL_ROLE",
+    "PATH_ROLE",
     "SECTION_FIELDS",
+    "STATUS_ROLE",
+    "TERRITORY_ROLE",
+    "TYPE_ROLE",
+    "VALUE_ROLE",
     "NodeKind",
     "ProjectTreeModel",
     "TreeNode",
@@ -42,6 +65,38 @@ __all__ = [
 #: Роли данных.
 PATH_ROLE = int(Qt.ItemDataRole.UserRole) + 1
 KIND_ROLE = PATH_ROLE + 1
+LABEL_ROLE = KIND_ROLE + 1
+VALUE_ROLE = LABEL_ROLE + 1
+DEPTH_ROLE = VALUE_ROLE + 1
+TYPE_ROLE = DEPTH_ROLE + 1
+STATUS_ROLE = TYPE_ROLE + 1
+DETAIL_ROLE = STATUS_ROLE + 1
+EXCLUDED_ROLE = DETAIL_ROLE + 1
+BADGE_ROLE = EXCLUDED_ROLE + 1
+TERRITORY_ROLE = BADGE_ROLE + 1
+
+#: Подписи статуса сцены для строки дерева.
+STATUS_TITLES: dict[str, str] = {
+    "actual": "актуальна",
+    "stale": "устарела",
+    "missing": "не собрана",
+}
+
+#: Значки статуса сцены: заполненный, полый, точка.
+STATUS_MARKS: dict[str, str] = {
+    "actual": "●",
+    "stale": "○",
+    "missing": "·",
+}
+
+#: Буквы категорий элементов мира.
+WORLD_LETTERS: dict[str, str] = {
+    "zones": "З",
+    "buildings": "Б",
+    "equipment": "О",
+    "trees": "Д",
+    "water": "В",
+}
 
 #: Индекс, каким его может передать Qt.
 IndexLike = QModelIndex | QPersistentModelIndex
@@ -61,7 +116,7 @@ SECTION_FIELDS: tuple[tuple[str, str, str], ...] = (
     ("profile", "Профиль", "П"),
     ("world", "Мир", "М"),
     ("agents", "Агенты", "А"),
-    ("exercises", "Упражнения", "У"),
+    ("exercises", "Тестовые миссии", "Т"),
     ("pipelines", "Конвейеры", "К"),
     ("reports", "Отчёты", "О"),
 )
@@ -225,6 +280,36 @@ class TreeNode:
     warnings: int = 0
     children: list[TreeNode] = field(default_factory=list)
     parent: TreeNode | None = None
+    depth: int = 0
+    type_letter: str = ""
+    status: str = ""
+    details: str = ""
+    excluded: bool = False
+    territory_id: str = ""
+    block: str = ""
+    aliases: list[str] = field(default_factory=list)
+
+    @property
+    def expandable(self) -> bool:
+        return bool(self.children)
+
+    @property
+    def badge(self) -> str:
+        """Пометка проблем: ошибки и предупреждения в поддереве."""
+        parts: list[str] = []
+        if self.errors:
+            parts.append(f"⚠{self.errors}")
+        if self.warnings:
+            parts.append(f"!{self.warnings}")
+        return " ".join(parts)
+
+    @property
+    def status_text(self) -> str:
+        """Статус сцены словами и значком; пустая строка, если статуса нет."""
+        if not self.status:
+            return ""
+        title = STATUS_TITLES.get(self.status, self.status)
+        return f"{STATUS_MARKS.get(self.status, '·')} {title}"
 
 
 def _field_key(name: str, model: type[BaseModel]) -> str:
@@ -295,24 +380,199 @@ def _build(value: Any, *, label: str, path: str, kind: NodeKind, section: str) -
     return node
 
 
-def _link(node: TreeNode) -> None:
-    """Проставляет ссылки на родителей."""
+def _link(node: TreeNode, depth: int = 0) -> None:
+    """Проставляет ссылки на родителей и глубину уровня."""
+    node.depth = depth
     for child in node.children:
         child.parent = node
-        _link(child)
+        _link(child, depth + 1)
+
+
+def _territory_status(
+    world: WorldSection,
+    profile: ProfileSection,
+    territory_id: str,
+) -> str:
+    """Статус сцены территории; ``missing``, если сцены ещё нет."""
+    scene = world.scene_for(territory_id)
+    if scene is None:
+        return "missing"
+    return scene_status(scene, world, profile)
+
+
+def _territory_details(territory: TerritorySection) -> str:
+    """Скрываемые атрибуты территории для подсказки и режима «Подробный»."""
+    parts = [f"territory_id: {territory.territory_id}"]
+    if territory.asset_type:
+        parts.append(f"тип: {territory.asset_type}")
+    if territory.source:
+        parts.append(f"источник: {territory.source}")
+    if territory.source_hash:
+        parts.append(f"хэш источника: {territory.source_hash}")
+    if territory.excluded_at is not None:
+        parts.append(f"исключена: {territory.excluded_at:%Y-%m-%d %H:%M}")
+    if territory.exclusion_reason:
+        parts.append(f"причина: {territory.exclusion_reason}")
+    return " · ".join(parts)
+
+
+def _territory_node(
+    territory: TerritorySection,
+    index: int,
+    world: WorldSection,
+    profile: ProfileSection,
+) -> TreeNode:
+    """Территория в «Профиле»: десять групп A–J вместо отдельных параметров."""
+    path = f"profile.territories.{index}"
+    status = _territory_status(world, profile, territory.territory_id)
+    label = f"{territory.territory_id} · {territory.display_name}"
+    if territory.excluded:
+        label = f"{label} (исключена)"
+    node = TreeNode(
+        label=label,
+        kind=NodeKind.ENTITY,
+        path=path,
+        section="profile",
+        value_text=f"{STATUS_MARKS.get(status, '·')} {STATUS_TITLES.get(status, status)}",
+        status=status,
+        excluded=territory.excluded,
+        territory_id=territory.territory_id,
+        details=_territory_details(territory),
+    )
+    for block, title in BLOCK_TITLES.items():
+        group = TreeNode(
+            label=title,
+            kind=NodeKind.ENTITY,
+            path=f"{path}.groups.{block}",
+            section="profile",
+            block=block,
+            territory_id=territory.territory_id,
+        )
+        count = 0
+        for position, parameter in enumerate(territory.parameters):
+            block_of = (parameter.block or "").upper()
+            if block_of == block:
+                count += 1
+                group.aliases.append(f"{path}.parameters.{position}")
+            elif block_of not in BLOCK_TITLES:
+                # Параметр без блока не теряется: его замечания висят
+                # на территории, а в группах A–J ему места нет.
+                node.aliases.append(f"{path}.parameters.{position}")
+        group.value_text = str(count)
+        group.details = f"параметров: {count}"
+        node.children.append(group)
+    return node
+
+
+def _build_profile(section: ProfileSection, world: WorldSection) -> TreeNode:
+    """Раздел «Профиль»: заказчик, признак NDA и территории с группами A–J."""
+    node = TreeNode(label="Профиль", kind=NodeKind.GROUP, path="profile", section="profile")
+    node.children.append(
+        _build(
+            section.customer,
+            label="Заказчик",
+            path="profile.customer",
+            kind=NodeKind.ENTITY,
+            section="profile",
+        )
+    )
+    node.children.append(
+        TreeNode(
+            label="NDA",
+            kind=NodeKind.FIELD,
+            path="profile.nda",
+            section="profile",
+            value_text="да" if section.nda else "нет",
+        )
+    )
+    territories = TreeNode(
+        label="Территории",
+        kind=NodeKind.ENTITY,
+        path="profile.territories",
+        section="profile",
+        value_text=str(len(section.territories)),
+        details=f"всего: {len(section.territories)}, в проекте: "
+        f"{len(section.active_territories())}",
+    )
+    for index, territory in enumerate(section.territories):
+        territories.children.append(_territory_node(territory, index, world, section))
+    node.children.append(territories)
+    return node
+
+
+def _decorate_world(scene_node: TreeNode) -> None:
+    """Ставит буквы категорий элементам сцены."""
+    for child in scene_node.children:
+        key = child.path.rsplit(".", 1)[-1]
+        letter = WORLD_LETTERS.get(key)
+        if letter is None:
+            continue
+        for item in child.children:
+            item.type_letter = letter
+
+
+def _build_world(world: WorldSection, profile: ProfileSection) -> TreeNode:
+    """Раздел «Мир»: территории и элементы их сцен, без исключённых."""
+    node = TreeNode(label="Мир", kind=NodeKind.GROUP, path="world", section="world")
+    node.children.append(
+        TreeNode(
+            label="seed",
+            kind=NodeKind.FIELD,
+            path="world.seed",
+            section="world",
+            value_text=str(world.seed),
+        )
+    )
+    excluded = {item.territory_id for item in profile.territories if item.excluded}
+    names = {item.territory_id: item.display_name for item in profile.territories}
+    scenes = TreeNode(
+        label="Сцены",
+        kind=NodeKind.ENTITY,
+        path="world.scenes",
+        section="world",
+        value_text=str(sum(1 for scene in world.scenes if scene.territory_id not in excluded)),
+    )
+    for index, scene in enumerate(world.scenes):
+        if scene.territory_id in excluded:
+            continue
+        built = _build(
+            scene,
+            label=scene.territory_id,
+            path=f"world.scenes.{index}",
+            kind=NodeKind.ENTITY,
+            section="world",
+        )
+        built.label = f"{scene.territory_id} · {names.get(scene.territory_id, scene.territory_id)}"
+        # Статус считается по хэшу раскладки, а не берётся из поля: правка
+        # параметров профиля делает сцену устаревшей ещё до пересборки.
+        status = scene_status(scene, world, profile)
+        built.status = status
+        built.value_text = built.status_text
+        built.territory_id = scene.territory_id
+        built.details = f"scene_id: {scene.scene_id} · статус: {status}"
+        _decorate_world(built)
+        scenes.children.append(built)
+    node.children.append(scenes)
+    return node
 
 
 def build_tree(document: ProjectDocument) -> TreeNode:
     """Строит корень дерева: проект и шесть групп разделов."""
     root = TreeNode(label=document.name, kind=NodeKind.ROOT, path="", section="project")
     for name, title, letter in SECTION_FIELDS:
-        group = _build(
-            getattr(document, name),
-            label=title,
-            path=name,
-            kind=NodeKind.GROUP,
-            section=name,
-        )
+        if name == "profile":
+            group = _build_profile(document.profile, document.world)
+        elif name == "world":
+            group = _build_world(document.world, document.profile)
+        else:
+            group = _build(
+                getattr(document, name),
+                label=title,
+                path=name,
+                kind=NodeKind.GROUP,
+                section=name,
+            )
+        group.label = title
         group.icon_letter = letter
         root.children.append(group)
     _link(root)
@@ -322,8 +582,8 @@ def build_tree(document: ProjectDocument) -> TreeNode:
 class ProjectTreeModel(QAbstractItemModel):
     """Дерево проекта для ``QTreeView``."""
 
-    #: Заголовки колонок.
-    HEADERS: tuple[str, str] = ("Объект", "Значение")
+    #: Заголовок единственной колонки дерева.
+    HEADERS: tuple[str, ...] = ("Объект",)
 
     def __init__(self, parent: QObject | None = None) -> None:
         super().__init__(parent)
@@ -339,7 +599,11 @@ class ProjectTreeModel(QAbstractItemModel):
         """Перестраивает дерево из документа."""
         self.beginResetModel()
         self._root = build_tree(document)
-        self._by_path = {node.path: node for node in self.walk()}
+        self._by_path = {}
+        for node in self.walk():
+            self._by_path[node.path] = node
+            for alias in node.aliases:
+                self._by_path.setdefault(alias, node)
         self._visible.clear()
         self._matches_cache.clear()
         self.endResetModel()
@@ -506,8 +770,6 @@ class ProjectTreeModel(QAbstractItemModel):
             return None
 
         if role == int(Qt.ItemDataRole.DisplayRole):
-            if index.column() == 1:
-                return node.value_text
             return self._label_with_badge(node)
         if role == int(Qt.ItemDataRole.DecorationRole) and index.column() == 0:
             return self._icon_for(node)
@@ -527,6 +789,24 @@ class ProjectTreeModel(QAbstractItemModel):
             return node.path
         if role == KIND_ROLE:
             return str(node.kind)
+        if role == LABEL_ROLE:
+            return node.label
+        if role == VALUE_ROLE:
+            return node.value_text
+        if role == DEPTH_ROLE:
+            return node.depth
+        if role == TYPE_ROLE:
+            return node.type_letter
+        if role == STATUS_ROLE:
+            return node.status
+        if role == DETAIL_ROLE:
+            return node.details
+        if role == EXCLUDED_ROLE:
+            return node.excluded
+        if role == BADGE_ROLE:
+            return node.badge
+        if role == TERRITORY_ROLE:
+            return node.territory_id
         return None
 
     def headerData(
@@ -549,16 +829,17 @@ class ProjectTreeModel(QAbstractItemModel):
     # --- оформление -----------------------------------------------------
 
     def _label_with_badge(self, node: TreeNode) -> str:
-        if node.errors and node.warnings:
-            return f"{node.label}  ⚠{node.errors} !{node.warnings}"
-        if node.errors:
-            return f"{node.label}  ⚠{node.errors}"
-        if node.warnings:
-            return f"{node.label}  !{node.warnings}"
-        return node.label
+        badge = node.badge
+        return f"{node.label}  {badge}" if badge else node.label
 
     def _tooltip(self, node: TreeNode) -> str:
         lines = [node.label, f"путь: {node.path or '<корень>'}"]
+        if node.status:
+            lines.append(f"статус: {node.status_text}")
+        if node.value_text and node.value_text != node.status_text:
+            lines.append(f"значение: {node.value_text}")
+        if node.details:
+            lines.append(node.details)
         if node.errors:
             lines.append(f"ошибок: {node.errors}")
         if node.warnings:
