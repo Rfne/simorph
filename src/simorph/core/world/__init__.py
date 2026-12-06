@@ -43,7 +43,16 @@ from simorph.core.world.primitives import (
 from simorph.core.world.renderer import BulletRenderer, Frame, RenderError
 from simorph.core.world.scene import Scene, SceneStats, SceneStatus
 from simorph.core.world.snapshot import png_bytes, save_snapshot, write_png
-from simorph.core.world.status import expected_scene_hash, mark_scene_built, scene_status
+from simorph.core.world.status import (
+    DEFAULT_TERRAIN_SIZE,
+    active_scenes,
+    ensure_scenes,
+    expected_scene_hash,
+    mark_scene_built,
+    mark_scene_stale,
+    next_scene_id,
+    scene_status,
+)
 from simorph.core.world.weather import (
     Precipitation,
     WeatherState,
@@ -53,6 +62,7 @@ from simorph.core.world.weather import (
 __all__ = [
     "ASSET_IDS",
     "BUILTIN_ASSETS",
+    "DEFAULT_TERRAIN_SIZE",
     "DEPTH_TOLERANCE",
     "MAX_OBJECTS",
     "AssetSpec",
@@ -71,13 +81,17 @@ __all__ = [
     "SceneStatus",
     "SunState",
     "WeatherState",
+    "active_scenes",
     "bbox_corners",
     "build_layout",
+    "ensure_scenes",
     "expected_scene_hash",
     "generation_values",
     "layout_hash",
     "lighting_for_hour",
     "mark_scene_built",
+    "mark_scene_stale",
+    "next_scene_id",
     "phase_title",
     "png_bytes",
     "project_point",

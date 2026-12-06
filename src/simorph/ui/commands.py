@@ -79,6 +79,18 @@ class DocumentStore:
         """Применяет документ без записи в историю (загрузка, откат)."""
         self._replace(document)
 
+    def set_document(self, document: ProjectDocument, *, text: str = "изменение проекта") -> None:
+        """Заменяет документ целиком одной командой undo.
+
+        Нужен там, где правка затрагивает несколько разделов сразу: слияние
+        профиля добавляет территории и сцены, исключение меняет профиль и
+        статус сцены. Одна команда — один шаг отмены.
+        """
+        before = self._document
+        if document == before:
+            return
+        self._stack.push(SetValueCommand(self, before, document, text=text))
+
     def undo_text(self) -> str:
         return self._stack.undoText()
 

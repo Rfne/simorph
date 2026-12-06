@@ -512,8 +512,7 @@
 |---|---|---|---|---|---|
 | G13 | 2026-12-05 | Пройден: 944 passed, 1 skipped; ruff/mypy без замечаний | — | — | Этап 13 закрыт, версия 0.14.0; вход этапа 14 открыт |
 | G14 | 2026-12-05 | Пройден: 964 passed, 1 skipped; ruff/mypy без замечаний | — | — | Этап 14 закрыт, версия 0.15.0; вход этапа 15 открыт |
-| G14 | — | — | — | — | — |
-| G15 | — | — | — | — | — |
+| G15 | 2026-12-06 | Пройден: 1004 passed, 1 skipped; ruff/mypy без замечаний | — | — | Этап 15 закрыт, версия 0.16.0; вход этапа 16 открыт |
 | G16 | — | — | — | — | — |
 | G17 | — | — | — | — | — |
 | G18 | — | — | — | — | — |
@@ -630,6 +629,80 @@
 Проверки этапа: `ruff check` и `ruff format --check` — 252 файла,
 `mypy --strict` — 159 файлов, `pytest` — **964 passed, 1 skipped**,
 `simorph version` → 0.15.0.
+
+#### G15: фактические проверки
+
+Стенд тот же: Python 3.13.7, Windows 10, прогон через `pytest`, UI — offscreen.
+Слияние и исключение проверяются через `core/profile/merge.py`,
+`core/profile/exclusion.py` и `core/world/status.py` — тем же путём,
+что редактор профиля и CLI.
+
+- G15-01 — нормализация и совпадение заказчика: кавычки, регистр и пробелы
+  унифицируются, пунктуация значима; `inn` сравнивается по цифрам; совпадение
+  имени и подтверждающего поля даёт `match`, только имени — `confirm`,
+  различающееся поле — `conflict`, другое имя — `different`
+  (`test_normalize_name_unifies_quotes_case_and_spaces`,
+  `test_normalize_name_keeps_punctuation_significant`,
+  `test_inn_is_compared_by_digits`,
+  `test_same_name_and_confirming_field_is_match`,
+  `test_same_name_only_needs_confirmation`,
+  `test_different_name_is_a_different_customer`,
+  `test_different_confirming_field_blocks_merge`,
+  `test_conflict_wins_over_matching_field`).
+- G15-02 — матрица слияния: второй файл добавляет территорию в конец,
+  разный заказчик и различающееся подтверждающее поле запрещены, совпадение
+  только по имени требует `confirm_name_only`, NDA-профиль с открытым
+  не сливается (`test_second_file_adds_territory_at_the_end`,
+  `test_different_customer_is_refused`,
+  `test_name_only_merge_requires_confirmation`,
+  `test_conflicting_confirming_field_is_refused`,
+  `test_nda_profile_is_not_merged_with_open`).
+- G15-03 — `territory_id` и порядок: свободные `T-01`, `T-02`, …;
+  повторное слияние не перенумеровывает существующие территории
+  (`test_next_territory_id_skips_used_numbers`,
+  `test_unique_display_name_appends_number`,
+  `test_repeat_merge_does_not_renumber_territories`,
+  `test_territory_key_uses_normalized_name_and_source`).
+- G15-04 — конфликт территории: совпадение по нормализованным
+  `display_name` и `source` даёт `MergeConflictError`; «Заменить» сохраняет
+  `territory_id` и меняет параметры, «Переименовать» добавляет копию
+  с новым именем, «Пропустить» не меняет профиль; исходы применяются
+  по каждой территории (`test_conflict_is_reported_with_existing_id`,
+  `test_replace_keeps_territory_id_and_changes_parameters`,
+  `test_rename_adds_copy_with_new_name`,
+  `test_skip_leaves_profile_unchanged`,
+  `test_resolutions_are_applied_per_territory`).
+- G15-05 — исключение и возврат: территория остаётся в файле с параметрами,
+  получает дату и причину; возврат снимает признаки; порядок и
+  `territory_id` сохраняются; UI-кнопка и сцена `stale`
+  (`test_exclusion_keeps_territory_and_sets_date`,
+  `test_exclusion_accepts_explicit_date`,
+  `test_restore_clears_exclusion_flags`,
+  `test_exclusion_of_unknown_territory_is_reported`,
+  `test_toggle_exclusion_marks_scene_stale`).
+- G15-06 — потребители: исключённой территории нет в `active_scenes`,
+  проекции и сводных κ/κ+; слияние создаёт сцены новых территорий;
+  CLI выбирает первую неисключённую сцену, явно исключённая территория
+  и проект без активных территорий дают ошибку
+  (`test_excluded_territory_is_absent_from_scenes_and_summary`,
+  `test_ensure_scenes_adds_missing_scene`,
+  `test_ensure_scenes_is_idempotent`,
+  `test_build_skips_excluded_territory`,
+  `test_explicit_excluded_territory_is_refused`,
+  `test_all_territories_excluded_is_an_error`).
+- UI-слияние: импорт добавляет `T-02` и сцену, «Заменить» сохраняет `T-01`
+  и делает сцену `stale`, «Переименовать» даёт `T-02`, отмена и NDA-отказ
+  не меняют документ и стек undo
+  (`test_import_merges_second_territory`,
+  `test_import_conflict_replace_keeps_id`,
+  `test_import_conflict_rename_adds_copy`,
+  `test_import_conflict_cancel_keeps_document`,
+  `test_import_name_only_needs_confirmation`,
+  `test_import_nda_mismatch_is_refused`).
+
+Проверки этапа: `ruff check` и `ruff format --check` — 252 файла,
+`mypy --strict` — 161 файл, `pytest` — **1004 passed, 1 skipped**,
+`simorph version` → 0.16.0.
 
 ---
 

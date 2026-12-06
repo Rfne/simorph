@@ -20,8 +20,9 @@ from typing import Any
 from simorph.cli.exit_codes import ExitCode
 from simorph.cli.project import add_common_options
 from simorph.core.errors import ProjectError
+from simorph.core.models.project import ProjectDocument
 from simorph.core.repository import load_project
-from simorph.core.world import CameraSpec, OrbitCamera, Scene
+from simorph.core.world import CameraSpec, OrbitCamera, Scene, active_scenes
 
 __all__ = ["build_world_parser", "run_world_command"]
 
@@ -74,6 +75,19 @@ def _load(path: Path) -> Any:
     return load_project(path).document
 
 
+def _select_territory(document: ProjectDocument, requested: str | None) -> str:
+    """Территория для сборки: явная или первая неисключённая (TRD 16.3.3)."""
+    excluded = {item.territory_id for item in document.profile.territories if item.excluded}
+    if requested is None:
+        scenes = active_scenes(document.world, document.profile)
+        if not scenes:
+            raise ProjectError("все территории исключены: собирать нечего")
+        return scenes[0].territory_id
+    if requested in excluded:
+        raise ProjectError(f"территория {requested!r} исключена из проекта")
+    return requested
+
+
 def _write(text: str) -> None:
     sys.stdout.write(f"{text}\n")
 
@@ -93,8 +107,9 @@ def _camera(args: argparse.Namespace) -> OrbitCamera:
 
 def _cmd_build(args: argparse.Namespace, *, as_json: bool, logger: logging.Logger) -> int:
     document = _load(args.path)
+    territory_id = _select_territory(document, args.territory)
     limit = args.limit if args.limit is not None else 1000
-    with Scene(document.world, document.profile, territory_id=args.territory, limit=limit) as scene:
+    with Scene(document.world, document.profile, territory_id=territory_id, limit=limit) as scene:
         stats = scene.build()
         layout = scene.layout
         payload = {
@@ -135,9 +150,10 @@ def _cmd_build(args: argparse.Namespace, *, as_json: bool, logger: logging.Logge
 
 def _cmd_render(args: argparse.Namespace, *, as_json: bool, logger: logging.Logger) -> int:
     document = _load(args.path)
+    territory_id = _select_territory(document, args.territory)
     camera = _camera(args)
     spec = CameraSpec(width=args.width, height=args.height)
-    with Scene(document.world, document.profile, territory_id=args.territory) as scene:
+    with Scene(document.world, document.profile, territory_id=territory_id) as scene:
         stats = scene.build()
         if stats.status != "ready":
             logger.error("сцена прервана: %s", stats.error)

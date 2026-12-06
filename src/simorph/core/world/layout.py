@@ -176,7 +176,8 @@ def generation_values(
     if isinstance(source, ProfileSection):
         territory = source.territory(territory_id) if territory_id is not None else None
         if territory is None:
-            territory = source.territories[0] if source.territories else None
+            active = source.active_territories()
+            territory = active[0] if active else None
         if territory is None:
             return values
         parameters = territory.parameters

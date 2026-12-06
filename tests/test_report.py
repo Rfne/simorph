@@ -123,7 +123,7 @@ def test_collect_report_data(report_database: Path) -> None:
 
     assert data.run_id == REPORT_RUN_ID
     assert data.kind == "simulation"
-    assert data.app_version == "0.15.0"
+    assert data.app_version == "0.16.0"
     assert data.events == 1
     assert len(data.artifacts) == 1
     assert "k.p95" in data.series

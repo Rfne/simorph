@@ -158,6 +158,18 @@ def test_export_nda_profile_is_refused_outside_root(
 def test_import_reads_file_and_applies(
     editor: ProfileEditor, store: DocumentStore, tmp_path: Path
 ) -> None:
+    from simorph.core.models.profile import CustomerSection, ProfileSection
+
+    store.reset(
+        store.document.model_copy(
+            update={
+                "profile": ProfileSection(
+                    schema_version=CURRENT_VERSION,
+                    customer=CustomerSection(display_name="Старый"),
+                )
+            }
+        )
+    )
     source = tmp_path / "customer.json"
     source.write_text(
         json.dumps(
@@ -188,7 +200,9 @@ def test_import_with_schema_errors_keeps_document(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     source = tmp_path / "broken.json"
-    source.write_text(json.dumps(_invalid_territory_payload(), ensure_ascii=False), encoding="utf-8")
+    source.write_text(
+        json.dumps(_invalid_territory_payload(), ensure_ascii=False), encoding="utf-8"
+    )
     before = store.document.model_dump(mode="json")
     before_hash = profile_hash(store.document.profile)
     steps = store.stack.count()
@@ -311,3 +325,233 @@ def test_main_window_opens_profile_tab(
     assert window.open_section("profile") == index
     assert window.tabs.close_editor("profile", confirm=False)
     assert "profile" not in window._section_editors
+
+
+# --- слияние и исключение (этап 15) ---------------------------------------
+
+_AGROFORCE = "АО «АгроФорс»"
+
+
+def _territory_payload(
+    name: str,
+    *,
+    value: float = 1.0,
+    source: str | None = None,
+    territory_id: str = "T-09",
+) -> dict[str, object]:
+    territory: dict[str, object] = {
+        "territory_id": territory_id,
+        "display_name": name,
+        "parameters": [
+            {
+                "id": "П-06",
+                "value": value,
+                "class": "C",
+                "target": "P_gen",
+                "projection": ["k"],
+            }
+        ],
+    }
+    if source is not None:
+        territory["source"] = source
+    return territory
+
+
+def _profile_payload(
+    territory: dict[str, object],
+    *,
+    name: str = _AGROFORCE,
+    customer_id: str | None = "CUST-AGROFORCE",
+    nda: bool = False,
+) -> dict[str, object]:
+    customer: dict[str, object] = {"display_name": name}
+    if customer_id is not None:
+        customer["customer_id"] = customer_id
+    return {
+        "schema_version": CURRENT_VERSION,
+        "customer": customer,
+        "nda": nda,
+        "territories": [territory],
+    }
+
+
+def _write_profile(tmp_path: Path, name: str, payload: dict[str, object]) -> Path:
+    target = tmp_path / name
+    target.write_text(json.dumps(payload, ensure_ascii=False), encoding="utf-8")
+    return target
+
+
+@pytest.mark.ui
+def test_import_merges_second_territory(
+    editor: ProfileEditor, store: DocumentStore, tmp_path: Path
+) -> None:
+    source = _write_profile(
+        tmp_path,
+        "second.json",
+        _profile_payload(_territory_payload("Новая площадка")),
+    )
+
+    assert editor.import_file(source)
+
+    territories = store.document.profile.territories
+    assert [item.territory_id for item in territories] == ["T-01", "T-02"]
+    assert territories[1].display_name == "Новая площадка"
+    scene = store.document.world.scene_for("T-02")
+    assert scene is not None
+    assert scene.status == "missing"
+    assert store.stack.count() == 1
+
+    store.undo()
+    assert [item.territory_id for item in store.document.profile.territories] == ["T-01"]
+    assert store.document.world.scene_for("T-02") is None
+
+
+@pytest.mark.ui
+def test_import_conflict_replace_keeps_id(
+    editor: ProfileEditor,
+    store: DocumentStore,
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    monkeypatch.setattr(ProfileEditor, "_ask_conflict", lambda _self, _conflict: "replace")
+    source = _write_profile(
+        tmp_path,
+        "conflict.json",
+        _profile_payload(_territory_payload(_AGROFORCE, value=99.0)),
+    )
+
+    assert editor.import_file(source)
+
+    territories = store.document.profile.territories
+    assert [item.territory_id for item in territories] == ["T-01"]
+    assert territories[0].parameters[0].value == 99.0
+    scene = store.document.world.scene_for("T-01")
+    assert scene is not None
+    assert scene.status == "stale"
+
+
+@pytest.mark.ui
+def test_import_conflict_rename_adds_copy(
+    editor: ProfileEditor,
+    store: DocumentStore,
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    monkeypatch.setattr(ProfileEditor, "_ask_conflict", lambda _self, _conflict: "rename")
+    source = _write_profile(
+        tmp_path,
+        "rename.json",
+        _profile_payload(_territory_payload(_AGROFORCE)),
+    )
+
+    assert editor.import_file(source)
+
+    territories = store.document.profile.territories
+    assert [item.territory_id for item in territories] == ["T-01", "T-02"]
+    assert territories[1].display_name == f"{_AGROFORCE} (2)"
+
+
+@pytest.mark.ui
+def test_import_conflict_cancel_keeps_document(
+    editor: ProfileEditor,
+    store: DocumentStore,
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    monkeypatch.setattr(ProfileEditor, "_ask_conflict", lambda _self, _conflict: None)
+    before = store.document.model_dump(mode="json")
+    source = _write_profile(
+        tmp_path,
+        "cancel.json",
+        _profile_payload(_territory_payload(_AGROFORCE, value=99.0)),
+    )
+
+    assert not editor.import_file(source)
+
+    assert store.document.model_dump(mode="json") == before
+    assert store.stack.count() == 0
+    assert "АгроФорс" in editor.editor.toPlainText()
+
+
+@pytest.mark.ui
+def test_import_name_only_needs_confirmation(
+    editor: ProfileEditor,
+    store: DocumentStore,
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    section = store.document.profile.model_copy(
+        update={
+            "customer": store.document.profile.customer.model_copy(update={"customer_id": None})
+        }
+    )
+    store.reset(store.document.model_copy(update={"profile": section}))
+    source = _write_profile(
+        tmp_path,
+        "name-only.json",
+        _profile_payload(_territory_payload("Новая"), customer_id=None),
+    )
+    before = store.document.model_dump(mode="json")
+    monkeypatch.setattr(ProfileEditor, "_confirm_name_only", lambda _self, _match: False)
+
+    assert not editor.import_file(source)
+    assert store.document.model_dump(mode="json") == before
+
+    monkeypatch.setattr(ProfileEditor, "_confirm_name_only", lambda _self, _match: True)
+    assert editor.import_file(source)
+    assert [item.territory_id for item in store.document.profile.territories] == ["T-01", "T-02"]
+
+
+@pytest.mark.ui
+def test_import_nda_mismatch_is_refused(
+    editor: ProfileEditor,
+    store: DocumentStore,
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    shown: list[str] = []
+    monkeypatch.setattr(
+        "simorph.ui.profile_editor.QMessageBox.warning",
+        lambda _parent, _title, text: shown.append(text),
+    )
+    before = store.document.model_dump(mode="json")
+    source = _write_profile(
+        tmp_path,
+        "nda.json",
+        _profile_payload(_territory_payload("Новая"), nda=True),
+    )
+
+    assert not editor.import_file(source)
+
+    assert shown
+    assert store.document.model_dump(mode="json") == before
+
+
+@pytest.mark.ui
+def test_toggle_exclusion_marks_scene_stale(
+    editor: ProfileEditor,
+    store: DocumentStore,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    monkeypatch.setattr(ProfileEditor, "_confirm_exclusion", lambda _self, _territory: True)
+
+    assert editor.toggle_exclusion()
+
+    territory = store.document.profile.territories[0]
+    assert territory.excluded
+    assert territory.excluded_at is not None
+    assert store.document.world.scene_for(territory.territory_id).status == "stale"
+    assert "0/0" in editor.metrics_text
+    assert editor._exclude_button.text() == "Вернуть в проект"
+    assert store.stack.count() == 1
+
+    assert editor.toggle_exclusion()
+
+    restored = store.document.profile.territories[0]
+    assert not restored.excluded
+    assert restored.excluded_at is None
+    assert editor._exclude_button.text() == "Исключить из проекта"
+    assert store.stack.count() == 2
+
+    store.undo()
+    assert store.document.profile.territories[0].excluded

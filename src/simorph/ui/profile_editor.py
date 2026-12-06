@@ -47,20 +47,31 @@ from simorph.core.issues import Issue, Severity
 from simorph.core.models.profile import ProfileParameter, ProfileSection, TerritorySection
 from simorph.core.profile import (
     BLOCK_TITLES,
+    ConflictAction,
+    CustomerMatch,
+    MergeConflictError,
+    MergeError,
+    MergeResult,
     NdaViolation,
     ProjectionResult,
     SchemaIssue,
+    TerritoryConflict,
+    TerritoryNotFoundError,
     UnknownField,
     completeness,
+    exclude_territory,
     export_profile_payload,
     import_profile_payload,
+    merge_profiles,
     parse_profile_json,
     project_profile,
+    restore_territory,
     territory_completeness,
     validate_profile_payload,
 )
 from simorph.core.profile.exporting import dump_profile_export
 from simorph.core.profile.projection import project_territory
+from simorph.core.world import ensure_scenes
 from simorph.settings import ApplicationSettings
 from simorph.ui.commands import DocumentStore
 from simorph.ui.json_editor import JsonEditor
@@ -178,6 +189,12 @@ class ProfileEditor(QWidget):
         export_button = QPushButton("Экспорт…")
         export_button.clicked.connect(lambda: self.export_file())
 
+        self._exclude_button = QPushButton("Исключить из проекта")
+        self._exclude_button.setToolTip(
+            "Территория останется в файле, но не попадёт в сцены, проекцию и сводки"
+        )
+        self._exclude_button.clicked.connect(self.toggle_exclusion)
+
         fold_button = QPushButton("Свернуть блоки")
         fold_button.clicked.connect(lambda: self._editor.fold_all())
         unfold_button = QPushButton("Развернуть")
@@ -194,6 +211,7 @@ class ProfileEditor(QWidget):
             self._territory_combo,
             import_button,
             export_button,
+            self._exclude_button,
             fold_button,
             unfold_button,
             self._nda_badge,
@@ -280,6 +298,7 @@ class ProfileEditor(QWidget):
             self._combo_suppress = True
             self._territory_combo.clear()
             self._combo_suppress = False
+            self._update_exclusion_button()
             return
         self._territory_index = min(self._territory_index, len(territories) - 1)
         self._combo_suppress = True
@@ -291,11 +310,30 @@ class ProfileEditor(QWidget):
             self._territory_combo.addItem(f"{item.territory_id} · {title}")
         self._territory_combo.setCurrentIndex(self._territory_index)
         self._combo_suppress = False
+        self._update_exclusion_button()
+
+    def _update_exclusion_button(self) -> None:
+        """Подпись кнопки зависит от состояния выбранной территории."""
+        territory = self.territory
+        if territory is None:
+            self._exclude_button.setEnabled(False)
+            self._exclude_button.setText("Исключить из проекта")
+            return
+        self._exclude_button.setEnabled(True)
+        if territory.excluded:
+            self._exclude_button.setText("Вернуть в проект")
+            self._exclude_button.setToolTip("Снять признак исключения и пересобрать сцену")
+        else:
+            self._exclude_button.setText("Исключить из проекта")
+            self._exclude_button.setToolTip(
+                "Территория останется в файле, но не попадёт в сцены, проекцию и сводки"
+            )
 
     def _on_territory_changed(self, index: int) -> None:
         if self._combo_suppress or index < 0:
             return
         self._territory_index = index
+        self._update_exclusion_button()
         self._rebuild_table()
         territory = self.territory
         if territory is not None:
@@ -343,15 +381,14 @@ class ProfileEditor(QWidget):
                 self._editor.highlight_error(line, getattr(exc, "column", 1))
             self._set_error(str(exc))
             return False
-        try:
-            self._store.set_value("profile", imported.section.model_dump(mode="python"))
-        except ProjectError as exc:
-            self._set_error(str(exc))
-            return False
 
-        self._dirty = False
-        self._unknown = list(imported.unknown)
-        self._issues = list(imported.issues)
+        current = {item.territory_id: item for item in self.section.territories}
+        affected = [
+            item.territory_id
+            for item in imported.section.territories
+            if current.get(item.territory_id) != item
+        ]
+        self._apply_profile(imported.section, affected=affected, text="изменение профиля")
         self._status_label.setStyleSheet("")
         self._status_label.setText(self._report_text(self.section, applied=True))
         return True
@@ -488,6 +525,172 @@ class ProfileEditor(QWidget):
         self._status_label.setText(message)
         self._status_label.setStyleSheet(_ERROR_STYLE)
 
+    # --- слияние и исключение -------------------------------------------
+
+    def _apply_profile(
+        self,
+        section: ProfileSection,
+        *,
+        affected: list[str] | tuple[str, ...] = (),
+        text: str,
+    ) -> None:
+        """Заменяет профиль одной командой undo и помечает сцены stale.
+
+        Слияние и исключение затрагивают сразу два раздела: профиль и статус
+        сцены. Одна команда — один шаг отмены, поэтому документ собирается
+        целиком до записи в историю.
+        """
+        document = self._store.document
+        changed = set(affected)
+        scenes = [
+            scene.model_copy(update={"status": "stale"}) if scene.territory_id in changed else scene
+            for scene in document.world.scenes
+        ]
+        world = ensure_scenes(document.world.model_copy(update={"scenes": scenes}), section)
+        after = document.model_copy(update={"profile": section, "world": world})
+        self._dirty = False
+        if after == document:
+            self.refresh()
+            return
+        self._store.set_document(after, text=text)
+
+    def _restore_editor(self) -> None:
+        """Возвращает редактор к профилю проекта после отменённого импорта."""
+        self._dirty = False
+        self.refresh()
+
+    def _confirm_exclusion(self, territory: TerritorySection) -> bool:
+        answer = QMessageBox.question(
+            self,
+            "Исключить территорию",
+            f"Исключить {territory.territory_id} · {territory.display_name} из проекта?\n\n"
+            "Территория останется в файле, но не попадёт в проекцию, сцены, датасет, "
+            "отчёты и сводные κ/κ+. Вернуть её можно той же кнопкой.",
+            QMessageBox.StandardButton.Yes | QMessageBox.StandardButton.Cancel,
+            QMessageBox.StandardButton.Cancel,
+        )
+        return answer == QMessageBox.StandardButton.Yes
+
+    def _confirm_name_only(self, match: CustomerMatch) -> bool:
+        missing = ", ".join(match.missing) or "customer_id, inn, region"
+        answer = QMessageBox.question(
+            self,
+            "Подтверждение заказчика",
+            "Имя заказчика совпало, но подтверждающих полей нет: "
+            f"{missing}.\n\nСлить профили в один проект?",
+            QMessageBox.StandardButton.Yes | QMessageBox.StandardButton.Cancel,
+            QMessageBox.StandardButton.Cancel,
+        )
+        return answer == QMessageBox.StandardButton.Yes
+
+    def _ask_conflict(self, conflict: TerritoryConflict) -> ConflictAction | None:
+        """Исход одного конфликта территории; ``None`` — отмена импорта."""
+        box = QMessageBox(self)
+        box.setWindowTitle("Конфликт территории")
+        box.setIcon(QMessageBox.Icon.Question)
+        box.setText(
+            f"Территория {conflict.display_name!r} уже есть в проекте ({conflict.territory_id})."
+        )
+        box.setInformativeText("Заменить её, добавить копию с новым именем или пропустить?")
+        replace = box.addButton("Заменить", QMessageBox.ButtonRole.AcceptRole)
+        rename = box.addButton("Переименовать", QMessageBox.ButtonRole.AcceptRole)
+        skip = box.addButton("Пропустить", QMessageBox.ButtonRole.AcceptRole)
+        box.addButton("Отмена", QMessageBox.ButtonRole.RejectRole)
+        box.setDefaultButton(rename)
+        box.exec()
+        clicked = box.clickedButton()
+        if clicked is replace:
+            return "replace"
+        if clicked is rename:
+            return "rename"
+        if clicked is skip:
+            return "skip"
+        return None
+
+    def _ask_conflict_resolutions(
+        self, conflicts: list[TerritoryConflict]
+    ) -> dict[int, ConflictAction] | None:
+        """Спрашивает исход по каждому конфликту; ``None`` — отмена."""
+        resolutions: dict[int, ConflictAction] = {}
+        for conflict in conflicts:
+            action = self._ask_conflict(conflict)
+            if action is None:
+                return None
+            resolutions[conflict.incoming_index] = action
+        return resolutions
+
+    def _show_merge_error(self, error: MergeError) -> None:
+        QMessageBox.warning(self, "Слияние запрещено", str(error))
+        self._set_error(str(error))
+
+    def _merge_import(self, incoming: ProfileSection) -> MergeResult | None:
+        """Сливает импортируемый профиль с открытым; ``None`` — отказ."""
+        try:
+            result = merge_profiles(self.section, incoming)
+        except MergeConflictError as exc:
+            resolutions = self._ask_conflict_resolutions(exc.conflicts)
+            if resolutions is None:
+                self._restore_editor()
+                return None
+            try:
+                result = merge_profiles(self.section, incoming, resolutions=resolutions)
+            except MergeError as merge_exc:
+                self._show_merge_error(merge_exc)
+                self._restore_editor()
+                return None
+        except MergeError as exc:
+            if exc.match is None or not exc.match.needs_confirmation:
+                self._show_merge_error(exc)
+                self._restore_editor()
+                return None
+            if not self._confirm_name_only(exc.match):
+                self._restore_editor()
+                return None
+            try:
+                result = merge_profiles(self.section, incoming, confirm_name_only=True)
+            except MergeError as merge_exc:
+                self._show_merge_error(merge_exc)
+                self._restore_editor()
+                return None
+        self._apply_profile(
+            result.section,
+            affected=result.affected_territory_ids,
+            text="слияние профиля",
+        )
+        return result
+
+    def _merge_summary(self, name: str, result: MergeResult) -> str:
+        parts = [f"импортировано: {name}"]
+        if result.added:
+            parts.append("добавлено " + ", ".join(result.added))
+        if result.replaced:
+            parts.append("заменено " + ", ".join(result.replaced))
+        if result.renamed:
+            parts.append("переименовано " + ", ".join(result.renamed))
+        if result.skipped:
+            parts.append("пропущено " + ", ".join(result.skipped))
+        return "; ".join(parts)
+
+    def toggle_exclusion(self) -> bool:
+        """Исключает выбранную территорию или возвращает её в проект."""
+        territory = self.territory
+        if territory is None:
+            return False
+        try:
+            if territory.excluded:
+                result = restore_territory(self.section, territory.territory_id)
+                text = f"возврат территории {territory.territory_id}"
+            else:
+                if not self._confirm_exclusion(territory):
+                    return False
+                result = exclude_territory(self.section, territory.territory_id)
+                text = f"исключение территории {territory.territory_id}"
+        except TerritoryNotFoundError as exc:
+            self._set_error(str(exc), blocking=False)
+            return False
+        self._apply_profile(result.section, affected=[result.territory_id], text=text)
+        return True
+
     # --- файлы ----------------------------------------------------------
 
     def import_file(self, path: Path | None = None) -> bool:
@@ -528,8 +731,18 @@ class ProfileEditor(QWidget):
             return False
         if not self.check_text():
             return False
+        imported = import_profile_payload(payload)
+        if self.section.territories:
+            merged = self._merge_import(imported.section)
+            if merged is None:
+                return False
+            self._unknown = list(imported.unknown)
+            self._status_label.setStyleSheet("")
+            self._status_label.setText(self._merge_summary(target.name, merged))
+            return True
         if not self.apply_text():
             return False
+        self._unknown = list(imported.unknown)
         self._status_label.setStyleSheet("")
         self._status_label.setText(
             f"импортировано: {target.name}; неизвестных полей {len(self._unknown)}"

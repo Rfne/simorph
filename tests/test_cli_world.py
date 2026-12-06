@@ -3,12 +3,46 @@
 from __future__ import annotations
 
 import json
+from datetime import UTC, datetime
 from pathlib import Path
 
 import pytest
 
 from simorph.cli.exit_codes import ExitCode
 from simorph.cli.main import main
+from simorph.core.models.project import ProjectDocument
+from simorph.core.repository import save_project
+
+
+def _two_territory_project(
+    document: ProjectDocument, *, excluded: tuple[str, ...]
+) -> ProjectDocument:
+    """Проект с двумя территориями и сценами; ``excluded`` — исключённые."""
+    moment = datetime(2026, 5, 1, 12, 0, tzinfo=UTC)
+    first = document.profile.territories[0]
+    territories = []
+    for territory_id, name in (("T-01", "Первая"), ("T-02", "Вторая")):
+        territories.append(
+            first.model_copy(
+                update={
+                    "territory_id": territory_id,
+                    "display_name": name,
+                    "excluded": territory_id in excluded,
+                    "excluded_at": moment if territory_id in excluded else None,
+                }
+            )
+        )
+    scene = document.world.scenes[0]
+    scenes = [
+        scene.model_copy(update={"scene_id": f"S-{index:02d}", "territory_id": territory_id})
+        for index, territory_id in enumerate(("T-01", "T-02"), start=1)
+    ]
+    return document.model_copy(
+        update={
+            "profile": document.profile.model_copy(update={"territories": territories}),
+            "world": document.world.model_copy(update={"scenes": scenes}),
+        }
+    )
 
 
 @pytest.mark.integration
@@ -109,3 +143,57 @@ def test_world_without_action_returns_data_error() -> None:
     code = main(["world"])
 
     assert code == int(ExitCode.DATA_ERROR)
+
+
+@pytest.mark.integration
+def test_build_skips_excluded_territory(
+    tmp_path: Path,
+    project_document: ProjectDocument,
+    capfd: pytest.CaptureFixture[str],
+) -> None:
+    document = _two_territory_project(project_document, excluded=("T-01",))
+    path = tmp_path / "project.json"
+    save_project(document, path, make_backup=False)
+
+    code = main(["world", "build", str(path), "--limit", "3", "--json"])
+    out, _ = capfd.readouterr()
+    payload = json.loads(out)
+
+    assert code == int(ExitCode.OK)
+    assert payload["territory_id"] == "T-02"
+
+
+@pytest.mark.integration
+def test_explicit_excluded_territory_is_refused(
+    tmp_path: Path,
+    project_document: ProjectDocument,
+    capfd: pytest.CaptureFixture[str],
+) -> None:
+    document = _two_territory_project(project_document, excluded=("T-01",))
+    path = tmp_path / "project.json"
+    save_project(document, path, make_backup=False)
+
+    code = main(["world", "build", str(path), "--territory", "T-01", "--json"])
+    out, _ = capfd.readouterr()
+    payload = json.loads(out)
+
+    assert code == int(ExitCode.DATA_ERROR)
+    assert "исключена" in payload["error"]
+
+
+@pytest.mark.integration
+def test_all_territories_excluded_is_an_error(
+    tmp_path: Path,
+    project_document: ProjectDocument,
+    capfd: pytest.CaptureFixture[str],
+) -> None:
+    document = _two_territory_project(project_document, excluded=("T-01", "T-02"))
+    path = tmp_path / "project.json"
+    save_project(document, path, make_backup=False)
+
+    code = main(["world", "build", str(path), "--json"])
+    out, _ = capfd.readouterr()
+    payload = json.loads(out)
+
+    assert code == int(ExitCode.DATA_ERROR)
+    assert "нечего" in payload["error"]
