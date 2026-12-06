@@ -25,6 +25,7 @@ from typing import Any, Literal
 from simorph.core.issues import IssueCode, Severity, issue
 from simorph.core.models.profile import ProfileSection
 from simorph.core.models.world import WorldScene, WorldSection
+from simorph.core.world.bounds import SceneBounds, layout_bounds
 from simorph.core.world.camera import CameraPose, CameraSpec, OrbitCamera
 from simorph.core.world.ground_truth import GroundTruth, bbox_corners
 from simorph.core.world.layout import MAX_OBJECTS, SceneLayout, build_layout
@@ -102,6 +103,7 @@ class Scene:
         self._renderer = renderer if renderer is not None else BulletRenderer()
         self._owns_renderer = renderer is None
         self._layout = layout
+        self._bounds: SceneBounds | None = None
         self._status: SceneStatus = "ready"
         self._error: str | None = None
         self._build_seconds = 0.0
@@ -120,7 +122,13 @@ class Scene:
         self._status = "ready"
         self._error = None
         if self._layout is None:
-            self._layout = build_layout(self._world, self._profile, limit=self._limit)
+            self._layout = build_layout(
+                self._world,
+                self._profile,
+                territory_id=self._scene.territory_id,
+                limit=self._limit,
+            )
+            self._bounds = None
         try:
             self._renderer.clear()
             failures: list[str] = []
@@ -164,6 +172,7 @@ class Scene:
             self._territory_id = territory_id
         self._scene = self._select_scene(self._world, self._territory_id)
         self._layout = None
+        self._bounds = None
         self._hour = None
         self._sun = sun_state(self._scene.lighting)
         self._weather = weather_state(world, scene=self._scene, vibrations=self._vibrations)
@@ -172,6 +181,7 @@ class Scene:
     def reset(self) -> SceneStats:
         """Сбрасывает сцену к seed: раскладка строится заново."""
         self._layout = None
+        self._bounds = None
         self._time = 0.0
         return self.build()
 
@@ -192,6 +202,39 @@ class Scene:
                 limit=self._limit,
             )
         return self._layout
+
+    @property
+    def bounds(self) -> SceneBounds:
+        """Габариты всех объектов раскладки, включая подложку рельефа (T17-02)."""
+        if self._bounds is None:
+            self._bounds = layout_bounds(self.layout)
+        return self._bounds
+
+    def refresh_bounds(self) -> SceneBounds:
+        """Пересчитывает габариты раскладки после её изменения."""
+        self._bounds = layout_bounds(self.layout)
+        return self._bounds
+
+    def fit_camera(self, camera: OrbitCamera) -> SceneBounds:
+        """Вписывает камеру обзора в габариты сцены (T17-03, T17-05)."""
+        bounds = self.refresh_bounds()
+        camera.fit(bounds)
+        return bounds
+
+    def sync_camera(self, camera: OrbitCamera) -> bool:
+        """Пересчитывает камеру, только если габариты сцены изменились.
+
+        Правка проекта, не затрагивающая габариты участка, не сдвигает
+        камеру пользователя: обновляются лишь радиус и предел зума.
+        Возвращает ``True``, если камера вписана заново.
+        """
+        previous = self._bounds
+        bounds = self.refresh_bounds()
+        if previous is not None and camera.radius > 0.0 and previous.same_shape(bounds):
+            camera.update_bounds(bounds)
+            return False
+        camera.fit(bounds)
+        return True
 
     @property
     def stats(self) -> SceneStats:
@@ -351,6 +394,7 @@ class Scene:
                 "phase": self._sun.phase,
             },
             "weather": self._weather.to_dict(),
+            "bounds": self.bounds.to_dict(),
             "scene": self.stats.to_dict(),
             "depth_min": round(frame.depth_range()[0], 3),
             "depth_max": round(frame.depth_range()[1], 3),

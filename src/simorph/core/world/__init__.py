@@ -7,10 +7,15 @@
 
 from __future__ import annotations
 
+from simorph.core.world.bounds import SceneBounds, layout_bounds, object_corners
 from simorph.core.world.camera import (
+    FIT_MARGIN,
+    MIN_FIT_DISTANCE,
     CameraPose,
     CameraSpec,
     OrbitCamera,
+    fit_camera,
+    fit_distance,
     stereo_offset,
 )
 from simorph.core.world.ground_truth import (
@@ -64,7 +69,9 @@ __all__ = [
     "BUILTIN_ASSETS",
     "DEFAULT_TERRAIN_SIZE",
     "DEPTH_TOLERANCE",
+    "FIT_MARGIN",
     "MAX_OBJECTS",
+    "MIN_FIT_DISTANCE",
     "AssetSpec",
     "BulletRenderer",
     "CameraPose",
@@ -75,6 +82,7 @@ __all__ = [
     "Precipitation",
     "RenderError",
     "Scene",
+    "SceneBounds",
     "SceneLayout",
     "SceneObject",
     "SceneStats",
@@ -86,12 +94,16 @@ __all__ = [
     "build_layout",
     "ensure_scenes",
     "expected_scene_hash",
+    "fit_camera",
+    "fit_distance",
     "generation_values",
+    "layout_bounds",
     "layout_hash",
     "lighting_for_hour",
     "mark_scene_built",
     "mark_scene_stale",
     "next_scene_id",
+    "object_corners",
     "phase_title",
     "png_bytes",
     "project_point",

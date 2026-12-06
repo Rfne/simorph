@@ -22,7 +22,7 @@ from simorph.cli.project import add_common_options
 from simorph.core.errors import ProjectError
 from simorph.core.models.project import ProjectDocument
 from simorph.core.repository import load_project
-from simorph.core.world import CameraSpec, OrbitCamera, Scene, active_scenes
+from simorph.core.world import OrbitCamera, Scene, active_scenes, fit_camera
 
 __all__ = ["build_world_parser", "run_world_command"]
 
@@ -54,7 +54,12 @@ def build_world_parser(subparsers: Any) -> None:
     render_parser.add_argument("-o", "--output", type=Path, required=True, help="куда писать PNG")
     render_parser.add_argument("--width", type=int, default=640, help="ширина кадра")
     render_parser.add_argument("--height", type=int, default=480, help="высота кадра")
-    render_parser.add_argument("--distance", type=float, default=400.0, help="дистанция камеры, м")
+    render_parser.add_argument(
+        "--distance",
+        type=float,
+        default=None,
+        help="дистанция камеры, м; по умолчанию обзор вписан в габариты сцены",
+    )
     render_parser.add_argument("--yaw", type=float, default=45.0, help="азимут камеры, °")
     render_parser.add_argument("--pitch", type=float, default=-40.0, help="наклон камеры, °")
     render_parser.add_argument("--hour", type=float, default=None, help="время суток, ч")
@@ -96,13 +101,16 @@ def _write_json(payload: object) -> None:
     _write(json.dumps(payload, ensure_ascii=False, indent=2))
 
 
-def _camera(args: argparse.Namespace) -> OrbitCamera:
-    return OrbitCamera(
-        target=(0.0, 0.0, 0.0),
-        distance=float(args.distance),
+def _camera(args: argparse.Namespace, scene: Scene) -> OrbitCamera:
+    """Камера обзора: вписана в габариты сцены, дистанция — необязательный override."""
+    camera = fit_camera(
+        scene.bounds,
         yaw_deg=float(args.yaw),
         pitch_deg=float(args.pitch),
     )
+    if args.distance is not None:
+        camera.distance = max(OrbitCamera.MIN_DISTANCE, float(args.distance))
+    return camera
 
 
 def _cmd_build(args: argparse.Namespace, *, as_json: bool, logger: logging.Logger) -> int:
@@ -151,8 +159,6 @@ def _cmd_build(args: argparse.Namespace, *, as_json: bool, logger: logging.Logge
 def _cmd_render(args: argparse.Namespace, *, as_json: bool, logger: logging.Logger) -> int:
     document = _load(args.path)
     territory_id = _select_territory(document, args.territory)
-    camera = _camera(args)
-    spec = CameraSpec(width=args.width, height=args.height)
     with Scene(document.world, document.profile, territory_id=territory_id) as scene:
         stats = scene.build()
         if stats.status != "ready":
@@ -162,6 +168,8 @@ def _cmd_render(args: argparse.Namespace, *, as_json: bool, logger: logging.Logg
             else:
                 sys.stderr.write(f"simorph: сцена прервана: {stats.error}\n")
             return int(ExitCode.DATA_ERROR)
+        camera = _camera(args, scene)
+        spec = camera.spec(args.width, args.height)
         scene.set_realism(not args.no_realism)
         if args.hour is not None:
             scene.set_hour(args.hour)

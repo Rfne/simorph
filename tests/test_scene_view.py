@@ -1,4 +1,4 @@
-"""Тесты 3D-вида сцены в интерфейсе (T4-06, T4-08, G4-05…G4-07)."""
+"""Тесты 3D-вида сцены в интерфейсе (T4-06, T4-08, T17-01…T17-05, G4-05…G4-07)."""
 
 from __future__ import annotations
 
@@ -8,9 +8,44 @@ from pathlib import Path
 
 import pytest
 
+from simorph.core.models.project import ProjectDocument
+from simorph.core.models.world import Terrain
+from simorph.core.world import fit_distance
 from simorph.settings import ApplicationSettings
 from simorph.ui.main_window import SCENE_TITLE, MainWindow
 from simorph.ui.scene_view import SceneView
+
+
+def _two_territory_document(document: ProjectDocument) -> ProjectDocument:
+    """Проект с двумя территориями и участками разного размера (G17-01)."""
+    first = document.profile.territories[0]
+    territories = [
+        first.model_copy(update={"territory_id": "T-01", "display_name": "Поле"}),
+        first.model_copy(update={"territory_id": "T-02", "display_name": "Ферма"}),
+    ]
+    scene = document.world.scenes[0]
+    scenes = [
+        scene.model_copy(
+            update={
+                "scene_id": "S-01",
+                "territory_id": "T-01",
+                "terrain": Terrain(size_m=(2000.0, 2000.0), elevation_m=(0.0, 12.0)),
+            }
+        ),
+        scene.model_copy(
+            update={
+                "scene_id": "S-02",
+                "territory_id": "T-02",
+                "terrain": Terrain(size_m=(600.0, 400.0), elevation_m=(0.0, 5.0)),
+            }
+        ),
+    ]
+    return document.model_copy(
+        update={
+            "profile": document.profile.model_copy(update={"territories": territories}),
+            "world": document.world.model_copy(update={"scenes": scenes}),
+        }
+    )
 
 
 @pytest.fixture
@@ -101,3 +136,87 @@ def test_dispose_stops_timers(scene_view: SceneView) -> None:
     scene_view.tick()
 
     assert scene_view.frame_ms == 0.0
+
+
+# --- T17-01…T17-05: сцены территорий и вписывание камеры -----------------
+
+
+@pytest.mark.ui
+def test_camera_fits_scene_bounds(scene_view: SceneView) -> None:
+    camera = scene_view.camera
+    bounds = scene_view.scene.bounds
+
+    assert camera.radius == pytest.approx(bounds.radius)
+    assert camera.distance == pytest.approx(fit_distance(bounds.radius, camera.fov_deg))
+    assert camera.target == pytest.approx(bounds.center)
+    assert camera.max_distance >= 4.0 * bounds.radius
+
+
+@pytest.mark.ui
+def test_reset_camera_restores_fit(scene_view: SceneView) -> None:
+    fitted = scene_view.camera.distance
+    scene_view.camera.zoom(0.4)
+    scene_view.camera.pan(200.0, 120.0)
+
+    scene_view.reset_camera()
+
+    assert scene_view.camera.distance == pytest.approx(fitted)
+    assert scene_view.camera.target == pytest.approx(scene_view.scene.bounds.center)
+
+
+@pytest.mark.ui
+def test_render_size_follows_canvas_aspect(scene_view: SceneView) -> None:
+    scene_view._canvas.resize(900, 400)
+
+    width, height = scene_view._render_size(False)
+
+    assert width / height == pytest.approx(900 / 400, rel=0.05)
+
+
+@pytest.mark.ui
+def test_render_size_is_portrait_for_tall_canvas(scene_view: SceneView) -> None:
+    scene_view._canvas.resize(300, 900)
+
+    width, height = scene_view._render_size(False)
+
+    assert height > width
+
+
+@pytest.mark.ui
+def test_select_territory_refits_camera(
+    window: MainWindow, project_document: ProjectDocument
+) -> None:
+    window.store.reset(_two_territory_document(project_document))
+    window.open_scene(territory_id="T-01")
+    view = window.scene_view
+    assert view is not None
+    big_distance = view.camera.distance
+    try:
+        view.select_territory("T-02")
+
+        assert view.territory_id == "T-02"
+        assert view.camera.distance < big_distance
+        assert view.camera.radius == pytest.approx(view.scene.bounds.radius)
+        assert view.camera.target == pytest.approx(view.scene.bounds.center)
+    finally:
+        view.dispose()
+
+
+@pytest.mark.ui
+def test_rebuild_refits_camera_when_terrain_grows(
+    scene_view: SceneView, project_document: ProjectDocument
+) -> None:
+    before = scene_view.camera.distance
+    scene = project_document.world.scenes[0]
+    bigger = scene.model_copy(
+        update={"terrain": Terrain(size_m=(4000.0, 3000.0), elevation_m=(0.0, 12.0))}
+    )
+    document = project_document.model_copy(
+        update={"world": project_document.world.model_copy(update={"scenes": [bigger]})}
+    )
+
+    scene_view.rebuild(document)
+    scene_view._rebuild_now()  # проверяем отложенную пересборку без таймера
+
+    assert scene_view.camera.distance > before
+    assert scene_view.camera.radius == pytest.approx(scene_view.scene.bounds.radius)

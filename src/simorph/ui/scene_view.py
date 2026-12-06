@@ -9,6 +9,11 @@
 разрешении: так обзор остаётся отзывчивым на большой сцене, а в покое
 картинка рисуется в полном размере.
 
+Камера вписывается в габариты раскладки (T17-03…T17-05): при открытии,
+смене территории, сбросе и изменении габаритов участка обзор охватывает
+сцену целиком. Правка, не затрагивающая габариты, камеру не сдвигает.
+Соотношение сторон и вертикальный угол обзора пересчитываются при resize.
+
 Фотореализм меняет только цвет материалов, колебания — только позу
 предпросмотра. Ground truth снимается с сенсорной позы и от этих
 переключателей не зависит (G4-04).
@@ -35,7 +40,7 @@ from PySide6.QtWidgets import (
 )
 
 from simorph.core.models.project import ProjectDocument
-from simorph.core.world import CameraSpec, OrbitCamera, Scene
+from simorph.core.world import OrbitCamera, Scene, SceneBounds, fit_camera
 from simorph.core.world.lighting import phase_title
 from simorph.settings import ApplicationSettings
 
@@ -75,7 +80,7 @@ class SceneView(QWidget):
         self._document = document
         self._territory_id = territory_id
         self._scene = Scene(document.world, document.profile, territory_id=territory_id)
-        self._camera = _initial_camera(document)
+        self._camera = OrbitCamera()
         self._interacting = False
         self._frame_ms = 0.0
         self._fps = 0.0
@@ -111,6 +116,7 @@ class SceneView(QWidget):
         self._hold_timer.timeout.connect(self._stop_interaction)
 
         stats = self._scene.build()
+        self._camera = fit_camera(self._scene.bounds)
         self._update_status(stats)
         self._timer.start()
 
@@ -121,6 +127,10 @@ class SceneView(QWidget):
         reset_button = QPushButton("Сброс к seed")
         reset_button.setToolTip("Пересобрать сцену из того же seed")
         reset_button.clicked.connect(self.reset_scene)
+
+        camera_button = QPushButton("Сброс камеры")
+        camera_button.setToolTip("Вписать обзор в габариты всей сцены")
+        camera_button.clicked.connect(self.reset_camera)
 
         snapshot_button = QPushButton("Снимок…")
         snapshot_button.clicked.connect(lambda: self.save_snapshot())
@@ -146,6 +156,7 @@ class SceneView(QWidget):
 
         for widget in (
             reset_button,
+            camera_button,
             snapshot_button,
             self._realism_box,
             self._vibration_box,
@@ -206,16 +217,26 @@ class SceneView(QWidget):
     def render_once(self, width: int | None = None, height: int | None = None) -> QImage:
         """Снимает и возвращает кадр (для тестов и снимка)."""
         target = (width, height) if width and height else IDLE_SIZE
-        spec = CameraSpec(width=target[0], height=target[1])
+        spec = self._camera.spec(target[0], target[1])
         frame = self._scene.render(self._camera, spec)
         return _to_image(frame.rgb, spec.width, spec.height)
+
+    def _render_size(self, interactive: bool) -> tuple[int, int]:
+        """Разрешение кадра с соотношением сторон холста (T17-04)."""
+        base_width, base_height = INTERACTIVE_SIZE if interactive else IDLE_SIZE
+        width, height = self._canvas.width(), self._canvas.height()
+        if width <= 0 or height <= 0:
+            return base_width, base_height
+        aspect = width / height
+        if aspect >= 1.0:
+            return base_width, max(16, round(base_width / aspect))
+        return max(16, round(base_height * aspect)), base_height
 
     def _render(self) -> None:
         if self._scene.interrupted:
             self._canvas.set_message(f"сцена прервана: {self._scene.error or 'неизвестная ошибка'}")
             return
-        size = INTERACTIVE_SIZE if self._interacting else IDLE_SIZE
-        image = self.render_once(*size)
+        image = self.render_once(*self._render_size(self._interacting))
         image = self._with_precipitation(image)
         self._canvas.set_image(image)
 
@@ -282,23 +303,38 @@ class SceneView(QWidget):
             self._document.profile,
             territory_id=territory_id,
         )
-        self._camera = _initial_camera(self._document)
+        self._camera.fit(self._scene.bounds)
         self._update_status(stats)
         self._render()
+
+    def _apply_bounds(self, previous: SceneBounds | None) -> None:
+        """Вписывает камеру в габариты; при неизменных габаритах не сдвигает."""
+        bounds = self._scene.bounds
+        if previous is not None and self._camera.radius > 0.0 and previous.same_shape(bounds):
+            self._camera.update_bounds(bounds)
+        else:
+            self._camera.fit(bounds)
 
     def _rebuild_now(self) -> None:
         if self._disposed:
             return
+        previous = self._scene.bounds
         stats = self._scene.rebuild(self._document.world, self._document.profile)
-        self._camera = _initial_camera(self._document)
+        self._apply_bounds(previous)
         self._update_status(stats)
         self._render()
 
     def reset_scene(self) -> None:
         """Сброс к seed без перезапуска приложения."""
-        self._camera = _initial_camera(self._document)
+        previous = self._scene.bounds
         stats = self._scene.reset()
+        self._apply_bounds(previous)
         self._update_status(stats)
+        self._render()
+
+    def reset_camera(self) -> None:
+        """Сброс камеры: обзор снова охватывает всю сцену (T17-05)."""
+        self._camera = fit_camera(self._scene.bounds)
         self._render()
 
     # --- переключатели --------------------------------------------------
@@ -397,6 +433,13 @@ class SceneView(QWidget):
 
     # --- жизненный цикл -------------------------------------------------
 
+    def resizeEvent(self, event: Any) -> None:  # noqa: N802 - переопределение Qt
+        """Resize пересчитывает соотношение сторон и вертикальный угол (T17-04)."""
+        super().resizeEvent(event)
+        if self._disposed or not hasattr(self, "_canvas") or not self.isVisible():
+            return
+        self._render()
+
     def dispose(self) -> None:
         """Останавливает таймеры и освобождает соединение PyBullet."""
         self._disposed = True
@@ -455,16 +498,3 @@ def _to_image(rgb: Any, width: int, height: int) -> QImage:
     data = rgb.tobytes() if hasattr(rgb, "tobytes") else bytes(rgb)
     image = QImage(data, width, height, width * 3, QImage.Format.Format_RGB888)
     return image.copy()
-
-
-def _initial_camera(document: ProjectDocument) -> OrbitCamera:
-    """Камера по умолчанию: обзор всего участка под углом."""
-    size_x, size_y = document.world.terrain.size_m
-    elevation_low, elevation_high = document.world.terrain.elevation_m
-    distance = max(60.0, max(float(size_x), float(size_y)) * 0.35)
-    return OrbitCamera(
-        target=(0.0, 0.0, (float(elevation_low) + float(elevation_high)) / 2.0),
-        distance=distance,
-        yaw_deg=45.0,
-        pitch_deg=-38.0,
-    )

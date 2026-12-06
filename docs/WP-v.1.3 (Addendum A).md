@@ -514,7 +514,7 @@
 | G14 | 2026-12-05 | Пройден: 964 passed, 1 skipped; ruff/mypy без замечаний | — | — | Этап 14 закрыт, версия 0.15.0; вход этапа 15 открыт |
 | G15 | 2026-12-06 | Пройден: 1004 passed, 1 skipped; ruff/mypy без замечаний | — | — | Этап 15 закрыт, версия 0.16.0; вход этапа 16 открыт |
 | G16 | 2026-12-06 | Пройден: 1041 passed, 1 skipped; ruff/mypy без замечаний | — | — | Этап 16 закрыт, версия 0.17.0; вход этапа 17 открыт |
-| G17 | — | — | — | — | — |
+| G17 | 2026-12-06 | Пройден: 1070 passed, 1 skipped; ruff/mypy без замечаний | — | — | Этап 17 закрыт, версия 0.18.0; вход этапа 18 открыт |
 | G18 | — | — | — | — | — |
 | G19 | — | — | — | — | — |
 | G20 | — | — | — | — | — |
@@ -800,6 +800,63 @@
 Проверки этапа: `ruff check` и `ruff format --check` — 255 файлов,
 `mypy --strict` — 163 файла, `pytest` — **1041 passed, 1 skipped**,
 `simorph version` → 0.17.0.
+
+#### G17: фактические проверки
+
+Стенд тот же: Python 3.13.7, Windows 10, прогон через `pytest`, UI — offscreen.
+Проверки идут через публичные точки ядра (`layout_bounds`, `SceneBounds`,
+`fit_distance`, `fit_camera`, `OrbitCamera`, `Scene.bounds`,
+`Scene.sync_camera`, `layout_hash`, `scene_status`, `mark_scene_built`,
+`project_point`, `GroundTruth.visible_labels`) и интерфейса (`SceneView.camera`,
+`SceneView.select_territory`, `SceneView.reset_camera`), то есть тем же путём,
+что CLI и оболочка. Новый файл — `tests/test_world_bounds.py`.
+
+- G17-01 — сцена территории: две территории дают разные раскладки (разный
+  `layout_hash`) и разные радиусы габаритов; `Scene.rebuild(territory_id=…)`
+  переключает сцену без перезапуска, `SceneView.select_territory` вписывает
+  камеру в новую сцену, `SceneView.territory_id` меняется
+  (`test_two_territories_have_different_scenes`,
+  `test_scene_switches_territory_without_restart`,
+  `test_select_territory_refits_camera`).
+- G17-02 — полный кадр: для сцены 2000 × 2000 м ни один угол объекта
+  не выходит из кадра и не уходит за `far`; `far = distance + 3R`
+  не меньше диагонали, `near = max(0.05, R/10000)`; подложка `terrain`
+  видна в ground truth (`test_bounds_cover_all_objects_and_terrain`,
+  `test_spec_near_and_far_follow_radius`, `test_big_scene_is_fully_visible`,
+  `test_terrain_is_visible_in_frame`).
+- G17-03 — навигация: `max_distance ≥ 4R`, зум до предела не отсекает
+  объекты, в портретном кадре 480 × 960 вертикальный угол растёт, а
+  горизонтальный остаётся прежним; орбита не меняет дальнюю плоскость,
+  а `fit` возвращает кадр к полному
+  (`test_max_distance_at_least_four_radii`,
+  `test_zoom_out_keeps_objects_in_frame`,
+  `test_vertical_fov_grows_for_portrait`,
+  `test_portrait_frame_keeps_objects_inside`,
+  `test_orbit_keeps_far_plane_and_fit_restores_framing`,
+  `test_render_size_follows_canvas_aspect`,
+  `test_render_size_is_portrait_for_tall_canvas`).
+- G17-04 — пересчёт камеры: после перестроения с ростом участка дистанция
+  увеличивается, цель — центр габаритов; при неизменной форме сцены камера
+  пользователя не сдвигается, обновляются только радиус и предел зума;
+  «Сброс камеры» возвращает вписанный обзор
+  (`test_sync_camera_refits_only_when_bounds_change`,
+  `test_scene_fit_camera_updates_bounds`,
+  `test_camera_fits_scene_bounds`, `test_reset_camera_restores_fit`,
+  `test_rebuild_refits_camera_when_terrain_grows`).
+- G17-05 — идемпотентность: три сборки подряд дают один `layout_hash`
+  (`test_rebuild_is_idempotent`).
+- G17-06 — статусы: `missing` до первой сборки, `actual` после
+  `mark_scene_built`, `stale` после правки рельефа, снова `actual`
+  после повторной фиксации с новым хэшем
+  (`test_scene_status_missing_actual_stale_actual`).
+- Снимок CLI: `bounds` и параметры сенсора попадают в JSON, `far` не меньше
+  диагонали, `camera.radius` равен радиусу габаритов
+  (`test_render_fits_camera_to_scene`).
+
+Проверки этапа: `ruff check` и `ruff format --check` — 264 файла,
+`mypy --strict` — 164 файла, `pytest` — **1070 passed, 1 skipped**,
+`simorph version` → 0.18.0.
+
 
 ---
 

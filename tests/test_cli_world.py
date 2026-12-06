@@ -126,6 +126,23 @@ def test_render_writes_png_and_meta(
 
 
 @pytest.mark.integration
+def test_render_fits_camera_to_scene(
+    tmp_path: Path, project_path: Path, capfd: pytest.CaptureFixture[str]
+) -> None:
+    target = tmp_path / "fit.png"
+
+    code = main(["world", "render", str(project_path), "-o", str(target), "--json"])
+    capfd.readouterr()
+    meta = json.loads(target.with_suffix(".json").read_text(encoding="utf-8"))
+
+    assert code == int(ExitCode.OK)
+    assert meta["bounds"]["radius"] > 0.0
+    assert meta["sensor"]["far"] >= meta["bounds"]["diagonal"]
+    assert meta["sensor"]["near"] < meta["camera"]["distance"]
+    assert meta["camera"]["radius"] == pytest.approx(meta["bounds"]["radius"], abs=1e-3)
+
+
+@pytest.mark.integration
 def test_missing_project_returns_data_error(
     tmp_path: Path, capfd: pytest.CaptureFixture[str]
 ) -> None:
