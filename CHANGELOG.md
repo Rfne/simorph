@@ -5,6 +5,45 @@
 
 ## [Unreleased]
 
+## [0.19.0] — 2026-12-06
+
+Этап 18 «Определение ИМ и внутренняя БД» (Addendum A).
+
+### Добавлено
+
+- `core/iml/model.py`: модели определения — `ImlDefinition`, `ImlDocument`,
+  `ImlTerritory`, `ImlEntry`, `ImlRule`, `ImlDynamics`, `ImlTransform`,
+  `ImlProfileLink`, `ImlWorldLink`; `ImlPayload` принимает обе формы файла
+  (несколько территорий и определение одной территории из TRD 16.10.2).
+  Записи сортируются по `key`, поэтому файл и будущий экспорт детерминированы.
+- `check_definition` — проверка словаря (T18-02): уникальность ключа,
+  существование `parameter_id` и `projection`, `object_id` или шаблон `*`,
+  `category` из `SceneObject` или `null`, отсутствие циклов в графе `derived`.
+  Каждое замечание называет ключ записи и поле.
+- `core/iml/schema.py` и `schemas/iml-1.0.schema.json`: опубликованная схема
+  Draft 2020-12 с `$id` и `additionalProperties: false`; генерируется из
+  моделей и публикуется в `src/simorph/schemas`, `schemas/`, `docs/schemas/`
+  скриптом `scripts/build_profile_schemas.py`.
+- `core/iml/store.py`: файл `<каталог>/<имя>.iml.json` — атомарная запись,
+  `.bak`, восстановление повреждённого файла, лимиты 1000 ключей и 1 МБ
+  на территорию (предупреждение без блокировки), проверка защищённого
+  каталога для NDA-проекта.
+- `core/iml/bootstrap.py`: `bootstrap_definition` строит словарь из
+  `generation_values` — `derived`/«автоматически» для читаемых ключей и
+  `manual`/«не сопоставлено» для конфликта проекций и параметров без класса.
+- `core/iml/mapping.py`: `apply_definition` и `build_layout_with_iml` подают
+  значения словаря в раскладку через новый необязательный аргумент
+  `build_layout(..., values=...)`; `manual` участвует только в размещении.
+- Тесты этапа 18 (+54): `tests/test_iml_model.py`, `tests/test_iml_store.py`,
+  `tests/test_iml_mapping.py`, `tests/test_iml_isolation.py`.
+
+### Изменено
+
+- `build_layout` принимает готовые значения `P_gen`; по умолчанию они
+  по-прежнему собираются из профиля, поэтому поведение без словаря не
+  изменилось (G18-06).
+- Версия приложения — 0.19.0.
+
 ## [0.18.0] — 2026-12-06
 
 Этап 17 «Сцены по территориям и полная отрисовка» (Addendum A).

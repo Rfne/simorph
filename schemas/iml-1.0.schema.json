@@ -1,0 +1,456 @@
+{
+  "$defs": {
+    "ImlDefinition": {
+      "additionalProperties": false,
+      "description": "Определение территории целиком — форма примера TRD 16.10.2.",
+      "properties": {
+        "entries": {
+          "items": {
+            "$ref": "#/$defs/ImlEntry"
+          },
+          "title": "Entries",
+          "type": "array"
+        },
+        "extra": {
+          "additionalProperties": true,
+          "title": "Extra",
+          "type": "object"
+        },
+        "iml_id": {
+          "maxLength": 64,
+          "minLength": 1,
+          "pattern": "^[\\w][\\w.\\-]*$",
+          "title": "Iml Id",
+          "type": "string"
+        },
+        "rules": {
+          "items": {
+            "$ref": "#/$defs/ImlRule"
+          },
+          "title": "Rules",
+          "type": "array"
+        },
+        "schema_version": {
+          "const": "1.0",
+          "title": "Schema Version",
+          "type": "string"
+        },
+        "source_profile_hash": {
+          "anyOf": [
+            {
+              "maxLength": 128,
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Source Profile Hash"
+        },
+        "territory_id": {
+          "maxLength": 64,
+          "minLength": 1,
+          "pattern": "^[\\w][\\w.\\-]*$",
+          "title": "Territory Id",
+          "type": "string"
+        }
+      },
+      "required": [
+        "territory_id",
+        "schema_version",
+        "iml_id"
+      ],
+      "title": "ImlDefinition",
+      "type": "object"
+    },
+    "ImlDocument": {
+      "additionalProperties": false,
+      "description": "Файл ``<имя>.iml.json``: версия, идентификатор и территории.",
+      "properties": {
+        "extra": {
+          "additionalProperties": true,
+          "title": "Extra",
+          "type": "object"
+        },
+        "iml_id": {
+          "maxLength": 64,
+          "minLength": 1,
+          "pattern": "^[\\w][\\w.\\-]*$",
+          "title": "Iml Id",
+          "type": "string"
+        },
+        "schema_version": {
+          "const": "1.0",
+          "title": "Schema Version",
+          "type": "string"
+        },
+        "territories": {
+          "items": {
+            "$ref": "#/$defs/ImlTerritory"
+          },
+          "title": "Territories",
+          "type": "array"
+        }
+      },
+      "required": [
+        "schema_version",
+        "iml_id"
+      ],
+      "title": "ImlDocument",
+      "type": "object"
+    },
+    "ImlDynamics": {
+      "additionalProperties": false,
+      "description": "Ссылка на модель поведения и читаемые ею ключи состояния.",
+      "properties": {
+        "model": {
+          "enum": [
+            "weather.wind",
+            "lighting.sun",
+            "conveyor.belt",
+            "agent.motion"
+          ],
+          "title": "Model",
+          "type": "string"
+        },
+        "state": {
+          "items": {
+            "type": "string"
+          },
+          "title": "State",
+          "type": "array"
+        },
+        "update": {
+          "default": "per_tick",
+          "enum": [
+            "per_tick",
+            "on_event"
+          ],
+          "title": "Update",
+          "type": "string"
+        }
+      },
+      "required": [
+        "model"
+      ],
+      "title": "ImlDynamics",
+      "type": "object"
+    },
+    "ImlEntry": {
+      "additionalProperties": false,
+      "description": "Одна запись словаря: именованный ключ и его соответствие.",
+      "properties": {
+        "dynamics": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/ImlDynamics"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "editable": {
+          "default": true,
+          "title": "Editable",
+          "type": "boolean"
+        },
+        "key": {
+          "maxLength": 128,
+          "minLength": 1,
+          "pattern": "^[a-z][a-z0-9_.]*$",
+          "title": "Key",
+          "type": "string"
+        },
+        "note": {
+          "anyOf": [
+            {
+              "maxLength": 500,
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Note"
+        },
+        "profile": {
+          "$ref": "#/$defs/ImlProfileLink"
+        },
+        "rule": {
+          "enum": [
+            "one_to_one",
+            "one_to_many",
+            "many_to_one",
+            "derived",
+            "manual"
+          ],
+          "title": "Rule",
+          "type": "string"
+        },
+        "transform": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/ImlTransform"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "world": {
+          "$ref": "#/$defs/ImlWorldLink"
+        }
+      },
+      "required": [
+        "key",
+        "rule"
+      ],
+      "title": "ImlEntry",
+      "type": "object"
+    },
+    "ImlProfileLink": {
+      "additionalProperties": false,
+      "description": "Откуда берётся значение: параметр профиля и ключ проекции.",
+      "properties": {
+        "class": {
+          "anyOf": [
+            {
+              "enum": [
+                "C",
+                "E",
+                "M",
+                "N"
+              ],
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Class"
+        },
+        "parameter_id": {
+          "anyOf": [
+            {
+              "maxLength": 64,
+              "minLength": 1,
+              "pattern": "^[\\w][\\w.\\-]*$",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Parameter Id"
+        },
+        "projection": {
+          "anyOf": [
+            {
+              "maxLength": 64,
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Projection"
+        }
+      },
+      "title": "ImlProfileLink",
+      "type": "object"
+    },
+    "ImlRule": {
+      "additionalProperties": false,
+      "description": "Формальное правило словаря: когда и что делать с записью.",
+      "properties": {
+        "id": {
+          "maxLength": 64,
+          "minLength": 1,
+          "pattern": "^[\\w][\\w.\\-]*$",
+          "title": "Id",
+          "type": "string"
+        },
+        "order": {
+          "default": "stable",
+          "maxLength": 32,
+          "title": "Order",
+          "type": "string"
+        },
+        "then": {
+          "maxLength": 500,
+          "minLength": 1,
+          "title": "Then",
+          "type": "string"
+        },
+        "when": {
+          "maxLength": 500,
+          "minLength": 1,
+          "title": "When",
+          "type": "string"
+        }
+      },
+      "required": [
+        "id",
+        "when",
+        "then"
+      ],
+      "title": "ImlRule",
+      "type": "object"
+    },
+    "ImlTerritory": {
+      "additionalProperties": false,
+      "description": "Определение одной территории: записи, правила и неизвестные поля.",
+      "properties": {
+        "entries": {
+          "items": {
+            "$ref": "#/$defs/ImlEntry"
+          },
+          "title": "Entries",
+          "type": "array"
+        },
+        "extra": {
+          "additionalProperties": true,
+          "title": "Extra",
+          "type": "object"
+        },
+        "rules": {
+          "items": {
+            "$ref": "#/$defs/ImlRule"
+          },
+          "title": "Rules",
+          "type": "array"
+        },
+        "source_profile_hash": {
+          "anyOf": [
+            {
+              "maxLength": 128,
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Source Profile Hash"
+        },
+        "territory_id": {
+          "maxLength": 64,
+          "minLength": 1,
+          "pattern": "^[\\w][\\w.\\-]*$",
+          "title": "Territory Id",
+          "type": "string"
+        }
+      },
+      "required": [
+        "territory_id"
+      ],
+      "title": "ImlTerritory",
+      "type": "object"
+    },
+    "ImlTransform": {
+      "additionalProperties": false,
+      "description": "Преобразование значения: операция из перечня и её параметры.",
+      "properties": {
+        "op": {
+          "enum": [
+            "identity",
+            "count",
+            "range",
+            "scale",
+            "polygon",
+            "asset_hint",
+            "enum_map"
+          ],
+          "title": "Op",
+          "type": "string"
+        },
+        "params": {
+          "additionalProperties": true,
+          "title": "Params",
+          "type": "object"
+        }
+      },
+      "required": [
+        "op"
+      ],
+      "title": "ImlTransform",
+      "type": "object"
+    },
+    "ImlWorldLink": {
+      "additionalProperties": false,
+      "description": "Куда попадает значение: объект сцены, категория и ассет.",
+      "properties": {
+        "asset": {
+          "anyOf": [
+            {
+              "maxLength": 64,
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Asset"
+        },
+        "category": {
+          "anyOf": [
+            {
+              "enum": [
+                "terrain",
+                "zone",
+                "building",
+                "equipment",
+                "tree",
+                "water"
+              ],
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Category"
+        },
+        "object_id": {
+          "anyOf": [
+            {
+              "maxLength": 64,
+              "minLength": 1,
+              "pattern": "^[\\w][\\w.\\-*]*$",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Object Id"
+        }
+      },
+      "title": "ImlWorldLink",
+      "type": "object"
+    }
+  },
+  "$id": "https://simorph.local/schemas/iml-1.0.schema.json",
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "anyOf": [
+    {
+      "$ref": "#/$defs/ImlDefinition"
+    },
+    {
+      "$ref": "#/$defs/ImlDocument"
+    }
+  ],
+  "description": "Определение имитационной модели: словарь ключей «элемент профиля → элемент мира» с правилами, преобразованиями и динамикой.",
+  "title": "simorph iml 1.0"
+}

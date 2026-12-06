@@ -9,7 +9,7 @@
 | Связанные документы | `TRD.md` (раздел 16, требования FR-PRF-11…19, FR-WLD-16…20, FR-UX-11…17, FR-MSN-16, FR-IML-01…07, NFR-REP-07/08, NFR-USE-07/08), `WP-v.1.0 (release-0, MVP).md` |
 | Платформа | Python 3.13.7, PySide6, PyBullet, OpenCV, PyTorch, ONNX/OpenVINO, SQLite, Panel (HoloViz); добавляется `jsonschema>=4.23` |
 | Целевые борта (экспорт) | RK3588 (RKNN), A733 (ACUITY/NBG) — без изменений |
-| Статус | В работе; G14 закрыт 2026-12-05, вход этапа 15 — гейт G14 |
+| Статус | В работе; G17 закрыт 2026-12-06, G18 закрыт 2026-12-06, вход этапа 19 — гейт G18 |
 
 ---
 
@@ -515,7 +515,7 @@
 | G15 | 2026-12-06 | Пройден: 1004 passed, 1 skipped; ruff/mypy без замечаний | — | — | Этап 15 закрыт, версия 0.16.0; вход этапа 16 открыт |
 | G16 | 2026-12-06 | Пройден: 1041 passed, 1 skipped; ruff/mypy без замечаний | — | — | Этап 16 закрыт, версия 0.17.0; вход этапа 17 открыт |
 | G17 | 2026-12-06 | Пройден: 1070 passed, 1 skipped; ruff/mypy без замечаний | — | — | Этап 17 закрыт, версия 0.18.0; вход этапа 18 открыт |
-| G18 | — | — | — | — | — |
+| G18 | 2026-12-06 | Пройден: 1124 passed, 1 skipped; ruff/mypy без замечаний | — | — | Этап 18 закрыт, версия 0.19.0; вход этапа 19 открыт |
 | G19 | — | — | — | — | — |
 | G20 | — | — | — | — | — |
 | G21 | — | — | — | — | — |
@@ -856,6 +856,90 @@
 Проверки этапа: `ruff check` и `ruff format --check` — 264 файла,
 `mypy --strict` — 164 файла, `pytest` — **1070 passed, 1 skipped**,
 `simorph version` → 0.18.0.
+
+#### G18: фактические проверки
+
+Стенд тот же: Python 3.13.7, Windows 10, прогон через `pytest`, UI — offscreen.
+Проверки идут через публичные точки ядра (`validate_iml_payload`,
+`build_iml_schema`, `parse_iml_payload`, `check_definition`,
+`load_definition`, `save_definition`, `bootstrap_definition`,
+`apply_definition`, `build_layout_with_iml`, `layout_hash`) и готовые
+пользовательские артефакты (`export_profile_payload`, `build_package`,
+`render_report`, `build_dataset`), то есть тем же путём, что окно и CLI.
+Новые файлы — `tests/test_iml_model.py`, `tests/test_iml_store.py`,
+`tests/test_iml_mapping.py`, `tests/test_iml_isolation.py` (54 теста).
+
+- G18-01 — схема: пример TRD 16.10.2 валидируется по `iml-1.0` без
+  замечаний, вложенные `transform` и `dynamics` сохраняются после разбора;
+  лишнее поле на верхнем уровне отклоняется ошибкой `unknown_field`,
+  а то же поле внутри `extra` — принимается; опубликованный файл совпадает
+  с `build_iml_schema()` и с копиями в `schemas/` и `docs/schemas/`
+  (`test_trd_example_validates`,
+  `test_trd_example_keeps_nested_transform_and_dynamics`,
+  `test_unknown_field_outside_extra_is_rejected`,
+  `test_unknown_field_inside_extra_is_allowed`,
+  `test_published_schema_matches_models`,
+  `test_published_copies_are_identical`,
+  `test_schema_declares_id_and_closed_objects`).
+- G18-02 — проверка ссылок: висячий `parameter_id`, отсутствующая
+  `projection`, неизвестная `category` и цикл `derived` дают замечание
+  с ключом и полем (`entries.<key>.profile.parameter_id`,
+  `entries.<key>.transform`); участник цикла отличается от зависимого
+  от него ключа, шаблон `zone-*` и `category: null` проходят, ручная
+  запись не требует параметра (`test_duplicate_key_reports_key_and_field`,
+  `test_dangling_parameter_and_projection_report_key`,
+  `test_unknown_category_is_rejected_by_schema`,
+  `test_unknown_object_id_reports_key`, `test_derived_cycle_reports_keys`,
+  `test_derived_chain_has_no_cycle`, `test_manual_entry_needs_no_parameter`,
+  `test_missing_territory_in_profile_is_reported`).
+- G18-03 — хранилище: `project.iml.json` пишется и читается без потерь,
+  вторая запись оставляет `.bak` с первой версией, повреждённый файл
+  восстанавливается из копии и перезаписывается, без копии — ошибка
+  формата; сбой записи (занятый временный файл) не меняет прежний файл
+  (`test_save_and_load_roundtrip`, `test_file_name_uses_project_name`,
+  `test_backup_keeps_previous_version`,
+  `test_corrupt_file_is_restored_from_backup`,
+  `test_corrupt_file_without_backup_raises`, `test_missing_file_raises`,
+  `test_failed_write_keeps_previous_file`,
+  `test_single_territory_form_is_normalized`,
+  `test_dump_is_independent_of_insertion_order`).
+- G18-04 — bootstrap: при отсутствии файла словарь строится из
+  `generation_values` — читаемые ключи получают `derived` и «автоматически»,
+  конфликт проекций даёт `manual`/«не сопоставлено» с производным ключом
+  `<key>.2`, параметр без класса — `manual` с исходным ключом; результат
+  валидируется схемой и проходит `check_definition`
+  (`test_bootstrap_marks_readable_keys_derived`,
+  `test_bootstrap_marks_conflict_and_unclassified_manual`,
+  `test_bootstrap_result_validates_and_checks_clean`,
+  `test_bootstrap_is_deterministic`, `test_bootstrap_fills_absent_file`,
+  `test_bootstrap_without_territory_raises`,
+  `test_generation_values_are_sorted_in_bootstrap`).
+- G18-05 — изоляция: файл определения не попадает в `project.json`,
+  экспорт профиля, пакет для борта, отчёт и датасет — проверено
+  по готовым артефактам, а не по соглашению
+  (`test_iml_file_is_absent_from_profile_export`,
+  `test_iml_file_is_absent_from_project_json`,
+  `test_iml_file_is_absent_from_board_package`,
+  `test_iml_file_is_absent_from_report`,
+  `test_iml_file_is_absent_from_dataset`).
+- G18-06 — неизменность генератора: с пустым словарём и без определения
+  `layout_hash` совпадает с прямой сборкой, `generation` не меняется;
+  автоматически построенный словарь (все преобразования `identity`) тоже
+  не меняет хэш; преобразование `count` меняет раскладку, не меняя
+  конвейер (`test_empty_dictionary_keeps_layout_hash`,
+  `test_apply_definition_returns_copy`,
+  `test_bootstrap_dictionary_keeps_layout_hash`,
+  `test_dictionary_transform_changes_layout_without_new_pipeline`).
+- Лимиты и NDA: 1001 ключ и определение больше 1 МБ сохраняются
+  с предупреждением, NDA-файл вне защищённого каталога даёт ошибку
+  (`test_too_many_keys_warns_but_saves`,
+  `test_too_large_territory_warns_but_saves`,
+  `test_nda_definition_must_live_in_protected_directory`).
+
+Проверки этапа: `ruff check` и `ruff format --check` — 274 файла,
+`mypy --strict` — 170 файлов, `pytest` — **1124 passed, 1 skipped**,
+`simorph version` → 0.19.0.
+
 
 
 ---

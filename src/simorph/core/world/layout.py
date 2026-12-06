@@ -255,6 +255,7 @@ def build_layout(
     *,
     territory_id: str | None = None,
     limit: int = MAX_OBJECTS,
+    values: dict[str, Any] | None = None,
 ) -> SceneLayout:
     """Строит раскладку сцены территории из мира, профиля и seed.
 
@@ -264,6 +265,9 @@ def build_layout(
             параметры ``P_gen``.
         territory_id: какую сцену строить; по умолчанию первую.
         limit: предел числа объектов.
+        values: готовые значения ``P_gen``; по умолчанию собираются из
+            профиля. Через этот аргумент словарь ИМ подаёт значения, не
+            меняя последовательность генерации (T18-06).
 
     Returns:
         Раскладка с объектами, замечаниями и статистикой. Функция не бросает
@@ -276,7 +280,10 @@ def build_layout(
         if found is None:
             raise ValueError(f"в разделе 'world' нет сцены территории {territory_id!r}")
         scene = found
-    values = generation_values(profile, territory_id=scene.territory_id)
+    if values is None:
+        values = generation_values(profile, territory_id=scene.territory_id)
+    else:
+        values = dict(values)
     rng = random.Random(_stable_seed(world.seed, world.world_id))
     layout = SceneLayout(seed=world.seed, limit=limit, generation=values)
 

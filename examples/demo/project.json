@@ -132,7 +132,7 @@
       ],
       "links_comm": [],
       "role": "rover",
-      "schema_version": "1.0",
+      "schema_version": "1.1",
       "sensors": [
         {
           "accuracy_m": null,
@@ -208,7 +208,7 @@
           "mission_id": "M-01"
         }
       ],
-      "schema_version": "1.0",
+      "schema_version": "1.1",
       "seed": 42,
       "world_id": "W-01"
     }
@@ -243,30 +243,49 @@
         }
       ],
       "pipeline_id": "PIPE-CMP-01",
-      "schema_version": "1.0",
+      "schema_version": "1.1",
       "variant": null
     }
   ],
   "profile": {
-    "customer": null,
+    "customer": {
+      "customer_id": null,
+      "display_name": "Заказчик",
+      "extra": {},
+      "inn": null,
+      "region": null
+    },
     "extra": {},
     "nda": false,
-    "parameters": [
+    "schema_version": "1.1",
+    "territories": [
       {
-        "block": "A",
-        "class": "N",
-        "comment": null,
+        "asset_type": null,
+        "display_name": "Заказчик",
+        "excluded": false,
+        "excluded_at": null,
+        "exclusion_reason": null,
         "extra": {},
-        "id": "П-01",
-        "projection": [],
-        "range": null,
-        "source": "project new",
-        "target": null,
-        "unit": null,
-        "value": "demo"
+        "parameters": [
+          {
+            "block": "A",
+            "class": "N",
+            "comment": null,
+            "extra": {},
+            "id": "П-01",
+            "projection": [],
+            "range": null,
+            "source": "project new",
+            "target": null,
+            "unit": null,
+            "value": "demo"
+          }
+        ],
+        "source": null,
+        "source_hash": null,
+        "territory_id": "T-01"
       }
-    ],
-    "schema_version": "1.0"
+    ]
   },
   "project_id": "88701652-b324-4fb9-8ddc-44aef2fdc75c",
   "reports": [
@@ -279,7 +298,7 @@
         "PIPE-CMP-01"
       ],
       "report_id": "REP-01",
-      "schema_version": "1.0",
+      "schema_version": "1.1",
       "sections": [
         "metadata",
         "config",
@@ -291,7 +310,7 @@
       "thresholds": {}
     }
   ],
-  "schema_version": "1.0",
+  "schema_version": "1.1",
   "settings": {
     "language": "ru",
     "offline": true,
@@ -303,57 +322,65 @@
   },
   "updated_at": "2026-11-21T16:12:44Z",
   "world": {
-    "buildings": [],
-    "equipment": [],
-    "lighting": {
-      "cloudiness": 0.0,
-      "sun_azimuth_deg": 135.0,
-      "sun_elevation_deg": 40.0
-    },
-    "schema_version": "1.0",
-    "seed": 42,
-    "terrain": {
-      "elevation_m": [
-        0.0,
-        12.0
-      ],
-      "mesh": null,
-      "size_m": [
-        2000.0,
-        2000.0
-      ]
-    },
-    "trees": [],
-    "water": [],
-    "wind": {
-      "direction_deg": 0.0,
-      "gust_model": "none",
-      "speed_mps": 0.0
-    },
-    "world_id": "W-01",
-    "zones": [
+    "scenes": [
       {
-        "id": "Z-01",
-        "kind": "tech",
-        "polygon": [
-          [
+        "buildings": [],
+        "equipment": [],
+        "layout_hash": "sha256:00e4a8b803f04aed8c85d8304603812668f62658324e232140fa44b74dc99eed",
+        "lighting": {
+          "cloudiness": 0.0,
+          "sun_azimuth_deg": 135.0,
+          "sun_elevation_deg": 40.0
+        },
+        "scene_id": "S-01",
+        "status": "actual",
+        "terrain": {
+          "elevation_m": [
             0.0,
-            0.0
+            12.0
           ],
-          [
-            500.0,
-            0.0
-          ],
-          [
-            500.0,
-            400.0
-          ],
-          [
-            0.0,
-            400.0
+          "mesh": null,
+          "size_m": [
+            2000.0,
+            2000.0
           ]
+        },
+        "territory_id": "T-01",
+        "trees": [],
+        "water": [],
+        "wind": {
+          "direction_deg": 0.0,
+          "gust_model": "none",
+          "speed_mps": 0.0
+        },
+        "zones": [
+          {
+            "id": "Z-01",
+            "kind": "tech",
+            "polygon": [
+              [
+                0.0,
+                0.0
+              ],
+              [
+                500.0,
+                0.0
+              ],
+              [
+                500.0,
+                400.0
+              ],
+              [
+                0.0,
+                400.0
+              ]
+            ]
+          }
         ]
       }
-    ]
+    ],
+    "schema_version": "1.1",
+    "seed": 42,
+    "world_id": "W-01"
   }
 }
