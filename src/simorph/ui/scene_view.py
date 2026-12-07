@@ -39,6 +39,8 @@ from PySide6.QtWidgets import (
     QWidget,
 )
 
+from simorph.core.errors import ProjectFormatError, ProjectNotFoundError
+from simorph.core.iml import ImlDefinition, ImlDocument, iml_path, load_definition
 from simorph.core.models.project import ProjectDocument
 from simorph.core.world import OrbitCamera, Scene, SceneBounds, fit_camera
 from simorph.core.world.lighting import phase_title
@@ -74,12 +76,20 @@ class SceneView(QWidget):
         parent: QWidget | None = None,
         *,
         territory_id: str | None = None,
+        project_path: Path | None = None,
     ) -> None:
         super().__init__(parent)
         self._settings = settings
         self._document = document
         self._territory_id = territory_id
-        self._scene = Scene(document.world, document.profile, territory_id=territory_id)
+        self._project_path = project_path
+        self._iml_cache: tuple[int, ImlDocument] | None = None
+        self._scene = Scene(
+            document.world,
+            document.profile,
+            territory_id=territory_id,
+            definition=self._definition_for(territory_id),
+        )
         self._camera = OrbitCamera()
         self._interacting = False
         self._frame_ms = 0.0
@@ -288,6 +298,35 @@ class SceneView(QWidget):
 
     # --- документ -------------------------------------------------------
 
+    def _definition_for(self, territory_id: str | None) -> ImlDefinition | None:
+        """Словарь территории из sidecar-файла; читается один раз на версию.
+
+        Сцена строится через словарь, если файл определения уже сохранён:
+        иначе «Перестроить мир» из окна ИМ менял бы хэш, а 3D-вид показывал
+        прежнюю раскладку (T19-05).
+        """
+        if self._project_path is None or not territory_id:
+            return None
+        path = iml_path(self._project_path.parent, self._project_path.stem)
+        try:
+            mtime = path.stat().st_mtime_ns
+        except OSError:
+            self._iml_cache = None
+            return None
+        if self._iml_cache is None or self._iml_cache[0] != mtime:
+            try:
+                loaded = load_definition(path)
+            except (ProjectFormatError, ProjectNotFoundError):
+                return None
+            self._iml_cache = (mtime, loaded.document)
+        return self._iml_cache[1].definition(territory_id)
+
+    def set_project_path(self, path: Path | None) -> None:
+        """Связывает вид с файлом проекта: от него зависит путь определения."""
+        self._project_path = path
+        self._iml_cache = None
+        self._scene.set_definition(self._definition_for(self._territory_id))
+
     def rebuild(self, document: ProjectDocument) -> None:
         """Откладывает пересборку: правка в инспекторе не должна тормозить."""
         self._document = document
@@ -302,6 +341,7 @@ class SceneView(QWidget):
             self._document.world,
             self._document.profile,
             territory_id=territory_id,
+            definition=self._definition_for(territory_id),
         )
         self._camera.fit(self._scene.bounds)
         self._update_status(stats)
@@ -319,7 +359,11 @@ class SceneView(QWidget):
         if self._disposed:
             return
         previous = self._scene.bounds
-        stats = self._scene.rebuild(self._document.world, self._document.profile)
+        stats = self._scene.rebuild(
+            self._document.world,
+            self._document.profile,
+            definition=self._definition_for(self._territory_id),
+        )
         self._apply_bounds(previous)
         self._update_status(stats)
         self._render()

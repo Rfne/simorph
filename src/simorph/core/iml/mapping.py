@@ -18,17 +18,20 @@ from typing import Any
 
 from simorph.core.iml.model import ImlDefinition, ImlTerritory, TransformOp
 from simorph.core.models.profile import ProfileSection, TerritorySection
-from simorph.core.models.world import WorldSection
+from simorph.core.models.world import WorldScene, WorldSection
 from simorph.core.world.layout import (
     MAX_OBJECTS,
     SceneLayout,
     build_layout,
     generation_values,
+    layout_hash,
 )
 
 __all__ = [
     "apply_definition",
     "build_layout_with_iml",
+    "mark_scene_built_with_iml",
+    "scene_hash_with_iml",
     "transform_value",
 ]
 
@@ -174,3 +177,32 @@ def build_layout_with_iml(
         limit=limit,
         values=apply_definition(values, definition),
     )
+
+
+def scene_hash_with_iml(
+    world: WorldSection,
+    profile: ProfileSection | TerritorySection | None,
+    definition: ImlDefinition | ImlTerritory | None,
+    territory_id: str,
+) -> str:
+    """Хэш раскладки, построенной с учётом словаря территории."""
+    layout = build_layout_with_iml(world, profile, definition, territory_id=territory_id)
+    return layout_hash(layout)
+
+
+def mark_scene_built_with_iml(
+    scene: WorldScene,
+    world: WorldSection,
+    profile: ProfileSection | TerritorySection | None,
+    definition: ImlDefinition | ImlTerritory | None,
+) -> str:
+    """Фиксирует раскладку со словарём как актуальную и возвращает её хэш.
+
+    Тот же результат, что ``mark_scene_built``, но значения проходят через
+    словарь. Сцена меняется на месте, как и в ``core.world.status``: окно
+    собирает из этого одну команду undo для документа.
+    """
+    digest = scene_hash_with_iml(world, profile, definition, scene.territory_id)
+    scene.layout_hash = digest
+    scene.status = "actual"
+    return digest

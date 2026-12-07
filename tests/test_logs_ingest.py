@@ -57,6 +57,41 @@ def _simulation_report() -> SimpleNamespace:
     )
 
 
+@pytest.mark.integration
+def test_iml_identity_goes_to_run_config(tmp_path: Path) -> None:
+    iml = {
+        "territory_id": "T-01",
+        "iml_id": "IML-T-01-7f3a",
+        "iml_hash": "sha256:" + "a" * 64,
+    }
+    store_path = tmp_path / "run.sqlite"
+
+    with open_store(store_path) as store:
+        record_to_file(
+            store_path,
+            _simulation_report(),
+            iml=iml,
+        )
+        runs = store.list_runs()
+
+    assert len(runs) == 1
+    config = runs[0]["config"]
+    assert config["territory_id"] == "T-01"
+    assert config["iml_id"] == "IML-T-01-7f3a"
+    assert config["iml_hash"] == "sha256:" + "a" * 64
+    assert config["seed"] == 42, "прежние ключи конфига сохраняются"
+
+
+@pytest.mark.integration
+def test_run_without_definition_keeps_config(tmp_path: Path) -> None:
+    with open_store(tmp_path / "run.sqlite") as store:
+        record_to_file(tmp_path / "run.sqlite", _simulation_report())
+        runs = store.list_runs()
+
+    assert "iml_id" not in runs[0]["config"]
+    assert "iml_hash" not in runs[0]["config"]
+
+
 def _pipeline_report() -> PipelineRunReport:
     metrics = PipelineMetrics(
         pipeline_id="P-1",

@@ -24,8 +24,9 @@ from typing import Any, Final
 
 from pydantic import ValidationError
 
+from simorph.core.canonical import payload_hash
 from simorph.core.errors import ProjectFormatError, ProjectNotFoundError
-from simorph.core.iml.model import ImlDefinition, ImlDocument
+from simorph.core.iml.model import ImlDefinition, ImlDocument, ImlTerritory
 from simorph.core.iml.schema import parse_iml_payload
 from simorph.core.issues import Issue, IssueCode, Severity, has_errors, issue
 from simorph.core.profile.nda import is_nda_path
@@ -38,10 +39,12 @@ __all__ = [
     "LoadedDefinition",
     "SavedDefinition",
     "check_nda_location",
+    "definition_hash",
     "definition_issues",
     "dump_definition",
     "iml_path",
     "load_definition",
+    "read_iml_identity",
     "save_definition",
 ]
 
@@ -255,3 +258,44 @@ def check_nda_location(
             f"определение NDA-проекта должно лежать в защищённом каталоге: {path} (NFR-SEC-02)",
         )
     ]
+
+
+def definition_hash(definition: ImlDefinition | ImlTerritory) -> str:
+    """Хэш определения территории: тот же ``payload_hash``, что в окне ИМ.
+
+    От содержимого зависит воспроизводимость: прогон ссылается на хэш, а не
+    на файл, поэтому правка словаря не переписывает прежние экземпляры
+    (FR-IML-06, TRD 16.10.6).
+    """
+    payload = definition.model_dump(by_alias=True, mode="json")
+    return payload_hash(payload)
+
+
+def read_iml_identity(
+    project_path: str | Path,
+    territory_id: str | None = None,
+) -> dict[str, str]:
+    """Идентификаторы словаря для ``runs.config_json`` (TRD 16.10.6).
+
+    Возвращает ``territory_id``, ``iml_id`` и ``iml_hash`` территории; без
+    файла определения или при ошибке чтения — пустой словарь: прогон важнее
+    трассировки, и отсутствие словаря не блокирует запись журнала.
+    """
+    project = Path(project_path)
+    path = iml_path(project.parent, project.stem)
+    try:
+        loaded = load_definition(path)
+    except (ProjectNotFoundError, ProjectFormatError):
+        return {}
+    definition = (
+        loaded.definition(territory_id)
+        if territory_id is not None
+        else loaded.document.definition_or_first()
+    )
+    if definition is None:
+        return {}
+    return {
+        "territory_id": definition.territory_id,
+        "iml_id": definition.iml_id,
+        "iml_hash": definition_hash(definition),
+    }

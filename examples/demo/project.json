@@ -268,14 +268,167 @@
         "extra": {},
         "parameters": [
           {
-            "block": "A",
-            "class": "N",
-            "comment": null,
+            "block": "C",
+            "class": "C",
+            "comment": "число зон участка",
             "extra": {},
             "id": "П-01",
+            "projection": [
+              "zone_partition_count"
+            ],
+            "range": null,
+            "source": null,
+            "target": "P_gen",
+            "unit": "шт",
+            "value": 4
+          },
+          {
+            "block": "C",
+            "class": "C",
+            "comment": null,
+            "extra": {},
+            "id": "П-02",
+            "projection": [
+              "buildings_per_zone_range"
+            ],
+            "range": [
+              1.0,
+              3.0
+            ],
+            "source": null,
+            "target": "P_gen",
+            "unit": "шт",
+            "value": null
+          },
+          {
+            "block": "C",
+            "class": "C",
+            "comment": null,
+            "extra": {},
+            "id": "П-03",
+            "projection": [
+              "building_floors_range"
+            ],
+            "range": [
+              1.0,
+              4.0
+            ],
+            "source": null,
+            "target": "P_gen",
+            "unit": "эт",
+            "value": null
+          },
+          {
+            "block": "D",
+            "class": "C",
+            "comment": null,
+            "extra": {},
+            "id": "П-04",
+            "projection": [
+              "outdoor_equipment_count_range"
+            ],
+            "range": [
+              2.0,
+              6.0
+            ],
+            "source": null,
+            "target": "P_gen",
+            "unit": "шт",
+            "value": null
+          },
+          {
+            "block": "D",
+            "class": "C",
+            "comment": null,
+            "extra": {},
+            "id": "П-05",
+            "projection": [
+              "equipment_height_range"
+            ],
+            "range": [
+              1.0,
+              4.0
+            ],
+            "source": null,
+            "target": "P_gen",
+            "unit": "м",
+            "value": null
+          },
+          {
+            "block": "E",
+            "class": "C",
+            "comment": null,
+            "extra": {},
+            "id": "П-06",
+            "projection": [
+              "tree_density_range"
+            ],
+            "range": [
+              2.0,
+              6.0
+            ],
+            "source": null,
+            "target": "P_gen",
+            "unit": "шт/га",
+            "value": null
+          },
+          {
+            "block": "E",
+            "class": "C",
+            "comment": null,
+            "extra": {},
+            "id": "П-07",
+            "projection": [
+              "tree_height_range"
+            ],
+            "range": [
+              4.0,
+              9.0
+            ],
+            "source": null,
+            "target": "P_gen",
+            "unit": "м",
+            "value": null
+          },
+          {
+            "block": "E",
+            "class": "C",
+            "comment": null,
+            "extra": {},
+            "id": "П-08",
+            "projection": [
+              "water_bodies_count"
+            ],
+            "range": null,
+            "source": null,
+            "target": "P_gen",
+            "unit": "шт",
+            "value": 2
+          },
+          {
+            "block": "G",
+            "class": "E",
+            "comment": null,
+            "extra": {},
+            "id": "П-09",
+            "projection": [
+              "wind_speed_mps"
+            ],
+            "range": null,
+            "source": null,
+            "target": "P_sim",
+            "unit": "м/с",
+            "value": 6
+          },
+          {
+            "block": "A",
+            "class": "N",
+            "comment": "параметр класса N: в генерацию и словарь не попадает",
+            "extra": {},
+            "id": "П-10",
             "projection": [],
             "range": null,
-            "source": "project new",
+            "source": null,
             "target": null,
             "unit": null,
             "value": "demo"
@@ -326,7 +479,7 @@
       {
         "buildings": [],
         "equipment": [],
-        "layout_hash": "sha256:00e4a8b803f04aed8c85d8304603812668f62658324e232140fa44b74dc99eed",
+        "layout_hash": "sha256:c0e65023bc5e045db04a453c5979fe866fa63432fc67ca9b499c1ab8f66052b4",
         "lighting": {
           "cloudiness": 0.0,
           "sun_azimuth_deg": 135.0,

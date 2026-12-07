@@ -1,27 +1,53 @@
 {
+  "bounds": {
+    "center": [
+      0.0,
+      0.0,
+      -8.152
+    ],
+    "diagonal": 2828.714,
+    "max": [
+      1000.0,
+      1000.0,
+      12.0
+    ],
+    "min": [
+      -1000.0,
+      -1000.0,
+      -28.303
+    ],
+    "radius": 1414.357,
+    "size": [
+      2000.0,
+      2000.0,
+      40.303
+    ]
+  },
   "camera": {
-    "distance": 823.5294117647059,
+    "distance": 3111.585682603802,
     "fov_deg": 60.0,
-    "pitch_deg": -51.99999999999994,
+    "max_distance": 6223.171365207604,
+    "pitch_deg": -40.0,
+    "radius": 1414.3571284562734,
     "target": [
       0.0,
       0.0,
-      6.0
+      -8.151595844385144
     ],
-    "yaw_deg": 42.20000000000011
+    "yaw_deg": 45.0
   },
-  "depth_max": 1000.0,
-  "depth_min": 572.289,
+  "depth_max": 7354.657,
+  "depth_min": 2025.309,
   "pose": {
     "eye": [
-      -375.5992887935886,
-      -340.5726380240587,
-      654.9500323820058
+      -1685.468860479203,
+      -1685.468860479203,
+      1991.9371274113714
     ],
     "target": [
       0.0,
       0.0,
-      6.0
+      -8.151595844385144
     ],
     "up": [
       0.0,
@@ -30,31 +56,32 @@
     ]
   },
   "scene": {
-    "bodies": 163,
-    "build_seconds": 0.0862,
+    "bodies": 166,
+    "build_seconds": 0.1303,
     "by_category": {
       "building": 2,
-      "equipment": 3,
+      "equipment": 4,
       "terrain": 7,
       "tree": 150,
-      "water": 0,
+      "water": 2,
       "zone": 1
     },
     "error": null,
     "limit": 1000,
-    "objects": 163,
+    "objects": 166,
     "status": "ready",
     "truncated": 0,
     "warnings": 0
   },
+  "scene_id": "S-01",
   "seed": 42,
   "sensor": {
     "baseline_m": 0.12,
-    "far": 1000.0,
+    "far": 7354.657067972623,
     "fov_deg": 60.0,
     "height": 480,
     "mode": "mono",
-    "near": 0.1,
+    "near": 0.14143571284562734,
     "width": 640
   },
   "sun": {
@@ -62,6 +89,7 @@
     "elevation_deg": 40.0,
     "phase": "day"
   },
+  "territory_id": "T-01",
   "weather": {
     "direction_deg": 0.0,
     "gust_model": "none",

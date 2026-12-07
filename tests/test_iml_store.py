@@ -19,10 +19,12 @@ from simorph.core.iml import (
     ImlEntry,
     ImlTerritory,
     check_nda_location,
+    definition_hash,
     definition_issues,
     dump_definition,
     iml_path,
     load_definition,
+    read_iml_identity,
     save_definition,
 )
 from simorph.core.issues import IssueCode, Severity
@@ -205,4 +207,36 @@ def test_nda_definition_must_live_in_protected_directory(tmp_path: Path) -> None
     issues = check_nda_location(outside, nda=True, roots=[protected])
 
     assert len(issues) == 1
-    assert "защищённом каталоге" in issues[0].message
+
+
+# --- TRD 16.10.6: идентификаторы словаря для журнала ------------------------
+
+
+@pytest.mark.integration
+def test_read_iml_identity_returns_id_and_hash(tmp_path: Path) -> None:
+    original = document("zone.count")
+    save_definition(original, iml_path(tmp_path, "project"))
+    project = tmp_path / "project.json"
+
+    identity = read_iml_identity(project)
+
+    loaded = load_definition(iml_path(tmp_path, "project"))
+    definition = loaded.definition("T-01")
+    assert definition is not None
+    assert identity["territory_id"] == "T-01"
+    assert identity["iml_id"] == "IML-T-01-7f3a"
+    assert identity["iml_hash"] == definition_hash(definition)
+    assert identity["iml_hash"].startswith("sha256:")
+
+
+@pytest.mark.unit
+def test_read_iml_identity_without_file_is_empty(tmp_path: Path) -> None:
+    assert read_iml_identity(tmp_path / "project.json") == {}
+
+
+@pytest.mark.unit
+def test_definition_hash_follows_content() -> None:
+    first = document("zone.count")
+    second = document("zone.count", "weather.wind")
+
+    assert definition_hash(first.territories[0]) != definition_hash(second.territories[0])

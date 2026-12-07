@@ -18,6 +18,7 @@
 from __future__ import annotations
 
 import json
+from collections.abc import Mapping
 from dataclasses import dataclass, field
 from datetime import UTC, datetime
 from pathlib import Path
@@ -219,6 +220,22 @@ def _seed_from_config(config: dict[str, Any]) -> int | None:
     return int(value) if isinstance(value, int) else None
 
 
+def _config_with_iml(
+    config: dict[str, Any],
+    iml: Mapping[str, str] | None,
+) -> dict[str, Any]:
+    """Дополняет конфиг прогона идентификаторами словаря (TRD 16.10.6).
+
+    Схема ``run.sqlite`` не меняется: ``territory_id``, ``iml_id`` и
+    ``iml_hash`` живут в ``runs.config_json``, поэтому старые журналы
+    читаются без миграции.
+    """
+    merged = dict(config)
+    if iml:
+        merged.update({key: value for key, value in iml.items() if value})
+    return merged
+
+
 def simulation_bundle(
     report: Any,
     *,
@@ -226,6 +243,7 @@ def simulation_bundle(
     project_hash: str | None = None,
     exercise_id: str | None = None,
     app_version: str | None = None,
+    iml: Mapping[str, str] | None = None,
 ) -> RunBundle:
     """Раскладывает отчёт симуляции в строки журнала.
 
@@ -234,7 +252,7 @@ def simulation_bundle(
     ``queue_wait_ms``. Сводные значения пишутся в конец прогона, чтобы
     фильтр по метрике не смешивал ряды и итоги.
     """
-    config = dict(getattr(report, "config", {}) or {})
+    config = _config_with_iml(dict(getattr(report, "config", {}) or {}), iml)
     run = RunRecord(
         run_id=run_id or uuid4().hex,
         kind="simulation",
@@ -344,6 +362,7 @@ def pipeline_bundle(
     run_id: str | None = None,
     project_hash: str | None = None,
     app_version: str | None = None,
+    iml: Mapping[str, str] | None = None,
 ) -> RunBundle:
     """Раскладывает отчёт конвейера в строки журнала.
 
@@ -351,7 +370,7 @@ def pipeline_bundle(
     по ним строятся срезы по узлу и сравнение плана с фактом. События
     несут ``t_fsin_ns`` в ``t_ns`` и метку PC в ``payload_json``.
     """
-    config = dict(getattr(report, "config", {}) or {})
+    config = _config_with_iml(dict(getattr(report, "config", {}) or {}), iml)
     metrics_block = getattr(report, "metrics", None)
     run = RunRecord(
         run_id=run_id or uuid4().hex,

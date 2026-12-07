@@ -12,6 +12,8 @@ PyBullet и работает в CLI и тестах.
 
 from __future__ import annotations
 
+from typing import TYPE_CHECKING
+
 from simorph.core.models.profile import ProfileSection, TerritorySection
 from simorph.core.models.world import (
     SceneStatus,
@@ -20,6 +22,9 @@ from simorph.core.models.world import (
     WorldSection,
 )
 from simorph.core.world.layout import build_layout, layout_hash
+
+if TYPE_CHECKING:
+    from simorph.core.iml.model import ImlDefinition, ImlTerritory
 
 __all__ = [
     "DEFAULT_TERRAIN_SIZE",
@@ -40,9 +45,19 @@ def expected_scene_hash(
     world: WorldSection,
     profile: ProfileSection | TerritorySection | None,
     territory_id: str,
+    definition: ImlDefinition | ImlTerritory | None = None,
 ) -> str:
-    """Хэш раскладки, которую дали бы текущие параметры территории."""
-    layout = build_layout(world, profile, territory_id=territory_id)
+    """Хэш раскладки, которую дали бы текущие параметры территории.
+
+    Если задан словарь ИМ, хэш считается по раскладке через него: иначе
+    сцена, перестроенная по словарю, навсегда осталась бы ``stale``.
+    """
+    if definition is None:
+        layout = build_layout(world, profile, territory_id=territory_id)
+    else:
+        from simorph.core.iml.mapping import build_layout_with_iml
+
+        layout = build_layout_with_iml(world, profile, definition, territory_id=territory_id)
     return layout_hash(layout)
 
 
@@ -50,11 +65,12 @@ def scene_status(
     scene: WorldScene,
     world: WorldSection,
     profile: ProfileSection | TerritorySection | None,
+    definition: ImlDefinition | ImlTerritory | None = None,
 ) -> SceneStatus:
     """Статус сцены по сохранённому и ожидаемому хэшу раскладки."""
     if not scene.layout_hash:
         return "missing"
-    expected = expected_scene_hash(world, profile, scene.territory_id)
+    expected = expected_scene_hash(world, profile, scene.territory_id, definition)
     return "actual" if scene.layout_hash == expected else "stale"
 
 
@@ -62,9 +78,10 @@ def mark_scene_built(
     scene: WorldScene,
     world: WorldSection,
     profile: ProfileSection | TerritorySection | None,
+    definition: ImlDefinition | ImlTerritory | None = None,
 ) -> str:
     """Фиксирует раскладку как актуальную и возвращает её хэш."""
-    digest = expected_scene_hash(world, profile, scene.territory_id)
+    digest = expected_scene_hash(world, profile, scene.territory_id, definition)
     scene.layout_hash = digest
     scene.status = "actual"
     return digest

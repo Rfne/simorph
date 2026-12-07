@@ -20,7 +20,7 @@ from __future__ import annotations
 import time
 from dataclasses import dataclass, field
 from pathlib import Path
-from typing import Any, Literal
+from typing import TYPE_CHECKING, Any, Literal
 
 from simorph.core.issues import IssueCode, Severity, issue
 from simorph.core.models.profile import ProfileSection
@@ -33,6 +33,9 @@ from simorph.core.world.lighting import SunState, lighting_for_hour, sun_state
 from simorph.core.world.renderer import BulletRenderer, Frame
 from simorph.core.world.snapshot import save_snapshot
 from simorph.core.world.weather import Precipitation, WeatherState, weather_state
+
+if TYPE_CHECKING:
+    from simorph.core.iml.model import ImlDefinition, ImlTerritory
 
 __all__ = ["Scene", "SceneStats", "SceneStatus"]
 
@@ -94,12 +97,14 @@ class Scene:
         limit: int = MAX_OBJECTS,
         renderer: BulletRenderer | None = None,
         layout: SceneLayout | None = None,
+        definition: ImlDefinition | ImlTerritory | None = None,
     ) -> None:
         self._world = world
         self._profile = profile
         self._territory_id = territory_id
         self._scene = self._select_scene(world, territory_id)
         self._limit = limit
+        self._definition = definition
         self._renderer = renderer if renderer is not None else BulletRenderer()
         self._owns_renderer = renderer is None
         self._layout = layout
@@ -116,18 +121,36 @@ class Scene:
 
     # --- сборка ---------------------------------------------------------
 
+    def _build_layout(self) -> SceneLayout:
+        """Раскладка территории: со словарём ИМ, если он задан (T18-06).
+
+        Определение не меняет конвейер: оно лишь подставляет значения перед
+        ``build_layout``, поэтому пустой словарь даёт ту же раскладку.
+        """
+        if self._definition is None:
+            return build_layout(
+                self._world,
+                self._profile,
+                territory_id=self._scene.territory_id,
+                limit=self._limit,
+            )
+        from simorph.core.iml.mapping import build_layout_with_iml
+
+        return build_layout_with_iml(
+            self._world,
+            self._profile,
+            self._definition,
+            territory_id=self._scene.territory_id,
+            limit=self._limit,
+        )
+
     def build(self) -> SceneStats:
         """Строит тела сцены; сбой не выходит наружу."""
         started = time.perf_counter()
         self._status = "ready"
         self._error = None
         if self._layout is None:
-            self._layout = build_layout(
-                self._world,
-                self._profile,
-                territory_id=self._scene.territory_id,
-                limit=self._limit,
-            )
+            self._layout = self._build_layout()
             self._bounds = None
         try:
             self._renderer.clear()
@@ -164,10 +187,12 @@ class Scene:
         profile: ProfileSection | None = None,
         *,
         territory_id: str | None = None,
+        definition: ImlDefinition | ImlTerritory | None = None,
     ) -> SceneStats:
         """Пересобирает сцену под новый документ (правка проекта в UI)."""
         self._world = world
         self._profile = profile
+        self._definition = definition
         if territory_id is not None:
             self._territory_id = territory_id
         self._scene = self._select_scene(self._world, self._territory_id)
@@ -193,14 +218,20 @@ class Scene:
         return self._scene.territory_id
 
     @property
+    def definition(self) -> ImlDefinition | ImlTerritory | None:
+        """Словарь ИМ, по которому построена раскладка; ``None`` — без него."""
+        return self._definition
+
+    def set_definition(self, definition: ImlDefinition | ImlTerritory | None) -> None:
+        """Меняет словарь: следующая сборка пройдёт через него (T19-05)."""
+        self._definition = definition
+        self._layout = None
+        self._bounds = None
+
+    @property
     def layout(self) -> SceneLayout:
         if self._layout is None:
-            self._layout = build_layout(
-                self._world,
-                self._profile,
-                territory_id=self._scene.territory_id,
-                limit=self._limit,
-            )
+            self._layout = self._build_layout()
         return self._layout
 
     @property

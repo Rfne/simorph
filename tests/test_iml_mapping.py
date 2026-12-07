@@ -9,6 +9,7 @@
 
 from __future__ import annotations
 
+import re
 from pathlib import Path
 from typing import Any
 
@@ -17,6 +18,7 @@ import pytest
 from simorph.core.factory import build_world
 from simorph.core.iml import (
     AUTO_NOTE,
+    KEY_PATTERN,
     UNMATCHED_NOTE,
     ImlDefinition,
     ImlEntry,
@@ -29,6 +31,7 @@ from simorph.core.iml import (
     check_definition,
     iml_path,
     load_definition,
+    normalize_key,
     parse_iml_payload,
     save_definition,
     transform_value,
@@ -41,8 +44,11 @@ from simorph.core.models.profile import (
     TerritorySection,
 )
 from simorph.core.models.world import Terrain, WorldScene, WorldSection
+from simorph.core.profile.reference import build_reference_profile
 from simorph.core.schema_version import CURRENT_VERSION
 from simorph.core.world.layout import build_layout, generation_values, layout_hash
+from simorph.core.world.scene import Scene
+from simorph.core.world.status import mark_scene_built, scene_status
 
 TERRITORY = "T-01"
 
@@ -333,6 +339,75 @@ def test_bootstrap_fills_absent_file(tmp_path: Path) -> None:
     assert loaded.document.territory_ids == [TERRITORY]
     assert loaded.document.territories[0].keys == [item.key for item in result.entries]
     assert loaded.document.territories[0].manual_count == 2
+
+
+@pytest.mark.unit
+def test_normalize_key_matches_schema_pattern() -> None:
+    for projection in ("Q_max", "TC-CMP-01", "tc_sen_01", "1st.value", "поле"):
+        key = normalize_key(projection)
+        assert re.fullmatch(KEY_PATTERN, key), key
+
+    assert normalize_key("Q_max") == "q_max"
+    assert normalize_key("TC-CMP-01") == "tc_cmp_01"
+
+
+@pytest.mark.unit
+def test_bootstrap_reference_profile_keeps_original_projections() -> None:
+    profile = build_reference_profile("agroforce")
+    result = bootstrap_definition(profile)
+
+    payload = result.definition.model_dump(by_alias=True, mode="json")
+    assert validate_iml_payload(payload) == []
+    assert check_definition(result.definition, profile=profile) == []
+
+    keys = {item.key for item in result.entries}
+    projections = {item.profile.projection for item in result.entries}
+    assert all(re.fullmatch(KEY_PATTERN, key) for key in keys)
+    assert "q_max" in keys and "tc_cmp_01" in keys
+    assert "Q_max" in projections and "TC-CMP-01" in projections
+
+
+@pytest.mark.integration
+def test_demo_project_has_non_empty_dictionary() -> None:
+    from simorph.core.repository import load_project
+
+    root = Path(__file__).resolve().parents[1]
+    document = load_project(root / "examples" / "demo" / "project.json").document
+    result = bootstrap_definition(document.profile)
+
+    assert result.matched >= 5, "демо-профиль обязан давать читаемые ключи"
+    assert check_definition(result.definition, profile=document.profile, world=document.world) == []
+
+
+@pytest.mark.unit
+def test_scene_layout_uses_definition() -> None:
+    world = empty_world()
+    profile = profile_with(parameter("П-12", "zone_partition_count", value=6))
+    counted = definition(
+        entry("zone_partition_count", op="count", params={"max": 2}),
+    )
+
+    scene = Scene(world, profile, definition=counted)
+    try:
+        scene.build()
+        assert len(scene.layout.by_category("zone")) == 2
+    finally:
+        scene.close()
+
+
+@pytest.mark.unit
+def test_scene_status_matches_dictionary_hash() -> None:
+    world = empty_world()
+    profile = profile_with(parameter("П-12", "zone_partition_count", value=6))
+    counted = definition(
+        entry("zone_partition_count", op="count", params={"max": 2}),
+    )
+    scene = world.scenes[0].model_copy()
+
+    mark_scene_built(scene, world, profile, counted)
+
+    assert scene_status(scene, world, profile, counted) == "actual"
+    assert scene_status(scene, world, profile) == "stale", "без словаря хэш другой"
 
 
 @pytest.mark.unit

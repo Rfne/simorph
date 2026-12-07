@@ -9,7 +9,7 @@
 | Связанные документы | `TRD.md` (раздел 16, требования FR-PRF-11…19, FR-WLD-16…20, FR-UX-11…17, FR-MSN-16, FR-IML-01…07, NFR-REP-07/08, NFR-USE-07/08), `WP-v.1.0 (release-0, MVP).md` |
 | Платформа | Python 3.13.7, PySide6, PyBullet, OpenCV, PyTorch, ONNX/OpenVINO, SQLite, Panel (HoloViz); добавляется `jsonschema>=4.23` |
 | Целевые борта (экспорт) | RK3588 (RKNN), A733 (ACUITY/NBG) — без изменений |
-| Статус | В работе; G17 закрыт 2026-12-06, G18 закрыт 2026-12-06, вход этапа 19 — гейт G18 |
+| Статус | В работе; G17 закрыт 2026-12-06, G18 закрыт 2026-12-06, G19 закрыт 2026-12-07, вход этапа 20 — гейт G19 |
 
 ---
 
@@ -516,7 +516,8 @@
 | G16 | 2026-12-06 | Пройден: 1041 passed, 1 skipped; ruff/mypy без замечаний | — | — | Этап 16 закрыт, версия 0.17.0; вход этапа 17 открыт |
 | G17 | 2026-12-06 | Пройден: 1070 passed, 1 skipped; ruff/mypy без замечаний | — | — | Этап 17 закрыт, версия 0.18.0; вход этапа 18 открыт |
 | G18 | 2026-12-06 | Пройден: 1124 passed, 1 skipped; ruff/mypy без замечаний | — | — | Этап 18 закрыт, версия 0.19.0; вход этапа 19 открыт |
-| G19 | — | — | — | — | — |
+| G19 | 2026-12-07 | Пройден: 1140 passed, 1 skipped; ruff/mypy без замечаний | — | — | Этап 19 закрыт, версия 0.20.0; вход этапа 20 открыт |
+| A18–19 | 2026-12-07 | Пройден: 1154 passed, 1 skipped; ruff/mypy без замечаний | — | 6 (P2) исправлены | Аудит этапов 18–19 закрыт, версия 0.21.0; вход этапа 20 открыт |
 | G20 | — | — | — | — | — |
 | G21 | — | — | — | — | — |
 
@@ -939,6 +940,97 @@
 Проверки этапа: `ruff check` и `ruff format --check` — 274 файла,
 `mypy --strict` — 170 файлов, `pytest` — **1124 passed, 1 skipped**,
 `simorph version` → 0.19.0.
+
+#### G19: фактические проверки
+
+Стенд тот же: Python 3.13.7, Windows 10, прогон через `pytest`, UI — offscreen.
+Проверки идут через само окно (`ImlView`, `ImlKeyModel`, `ImlDocumentStore`)
+и главное окно (`open_iml`, контекстные меню, `_rebuild_iml_world`), то есть
+тем же путём, что пользователь. Новый файл — `tests/test_iml_view.py`
+(16 тестов).
+
+- G19-01 — каркас: окно открывается с таблицей и карточкой, верхняя строка
+  содержит территорию, `iml_id`, хэш и поиск, нижняя — команды; переключение
+  территории меняет состав таблицы и не перезапускает окно
+  (`test_window_has_table_form_and_command_rows`,
+  `test_territory_switches_without_restart`).
+- G19-02 — словарь: таблица показывает все ключи территории, статусы
+  «сопоставлено / не сопоставлено / ошибка» считаются по записи и замечаниям,
+  фильтр сужает список, 1000 ключей фильтруются быстрее 200 мс, в
+  «Компактном» остаются «Ключ» и «Статус»
+  (`test_table_shows_all_keys_with_status`,
+  `test_errors_mark_key_and_field`, `test_filter_narrows_table_by_key`,
+  `test_compact_density_keeps_key_and_status`,
+  `test_thousand_keys_filter_fast`).
+- G19-03 — правка: изменение записи применяется одной командой undo, undo
+  и redo возвращают прежний и новый документ; определение сохраняется в
+  `<имя>.iml.json`; ошибка блокирует сохранение, файл не создаётся,
+  замечание называет ключ и поле
+  (`test_edit_is_one_undo_command`, `test_save_writes_definition`,
+  `test_invalid_edit_blocks_save`,
+  `test_iml_store_undo_restores_previous_document`).
+- G19-04 — перестроение: «Перестроить мир» сохраняет определение и меняет
+  `layout_hash` сцены через словарь, статус становится `actual`; `run.sqlite`
+  не появляется, вкладка симуляции не открывается
+  (`test_rebuild_uses_dictionary_and_saves_definition`).
+- G19-05 — меню: окно открывается из раздела «Мир» (F12, меню «Проект»)
+  и из меню территории «Профиля» и «Мира» на нужной территории
+  (`test_opens_from_world_section`,
+  `test_world_and_profile_menus_open_iml`, а также обновлённые
+  `test_territory_menu_opens_iml` и `test_world_menu_opens_iml`
+  в `tests/test_tree_view.py`).
+- G19-06 — только чтение и клавиатура: в read-only правка, сохранение и
+  перестроение недоступны, просмотр, поиск, проверка и экспорт работают;
+  горячие клавиши `F2`, `Ctrl+S`, `Ctrl+E`, `F5` и undo/redo установлены
+  (`test_read_only_disables_editing_but_keeps_view`,
+  `test_shortcuts_cover_window_actions`).
+
+Проверки этапа: `ruff check` и `ruff format --check` — 271 файл,
+`mypy --strict` — 173 файла, `pytest` — **1140 passed, 1 skipped**,
+`simorph version` → 0.20.0.
+
+#### Аудит 18–19: фактические проверки
+
+Аудит закрытых этапов нашёл шесть дефектов; они исправлены тремя
+подэтапами (18.1, 18.2, 18.3) отдельными коммитами.
+
+- 18.1 — NDA: окно ИМ вызывает `check_nda_location` при каждой проверке;
+  NDA-проект вне `SIMORPH_NDA_ROOTS` блокирует сохранение, после переноса
+  в защищённый каталог определение сохраняется
+  (`test_nda_definition_outside_protected_directory_blocks_save`).
+- 18.2/п.1 — bootstrap: `normalize_key` приводит имена проекций к шаблону
+  ключа; реальный профиль agroforce собирается (122 записи, 92 matched,
+  30 unmatched), `layout_hash` совпадает с прямым `build_layout`, в записи
+  остаётся исходное имя проекции
+  (`test_normalize_key_matches_schema_pattern`,
+  `test_bootstrap_reference_profile_keeps_original_projections`).
+- 18.2/п.2 — словарь в мире: `Scene.build`/`rebuild` принимают определение
+  и строят раскладку через `build_layout_with_iml`; `scene_status`
+  сравнивает хэш с учётом словаря; изменение `water_bodies_count` 2 → 5
+  меняет раскладку, сцена остаётся `actual`
+  (`test_scene_layout_uses_definition`,
+  `test_scene_status_matches_dictionary_hash`,
+  `test_rebuild_keeps_scene_actual_and_changes_layout`).
+- 18.2/п.4 — таблица: переключатель «Компактный / Полный» меняет набор
+  колонок и синхронизирован с главным окном; сортировка по статусу ставит
+  ошибки первыми
+  (`test_density_switcher_changes_rows_and_syncs`,
+  `test_sorting_by_status_puts_errors_first`).
+- 18.3/п.5 — прогон: `read_iml_identity` отдаёт `territory_id`, `iml_id`
+  и `iml_hash`; `runs.config_json` получает их под ключом `iml`; прогон
+  без определения конфиг не меняет
+  (`test_iml_identity_goes_to_run_config`,
+  `test_run_without_definition_keeps_config`,
+  `test_read_iml_identity_returns_id_and_hash`,
+  `test_definition_hash_follows_content`).
+- 18.3/п.6 — демо: у T-01 заполнены проекции десяти параметров,
+  `project.iml.json` собран из профиля (9 ключей, все сопоставлены),
+  сцена зафиксирована (`actual`), `simorph project validate` проходит
+  без замечаний (`test_demo_project_has_non_empty_dictionary`).
+
+Проверки: `ruff check` и `ruff format --check` — 271 файл,
+`mypy --strict` — 173 файла, `pytest` — **1154 passed, 1 skipped**,
+`simorph version` → 0.21.0.
 
 
 

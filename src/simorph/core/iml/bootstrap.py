@@ -12,10 +12,18 @@
 числовую пару). Во втором случае ключ уже занят победителем, поэтому
 проигравшая запись получает производный ключ ``<key>.2``: дефект профиля
 виден в словаре, а не скрыт.
+
+Ключ словаря подчиняется шаблону ``^[a-z][a-z0-9_.]*$`` (T18-02), а
+проекции реальных профилей — нет: в эталонных ``agroforce`` и ``tatneft``
+встречаются ``Q_max`` и ``TC-CMP-01``. Поэтому ключ записи нормализуется
+(нижний регистр, недопустимые символы — подчёркивание), а исходное имя
+проекции сохраняется в ``profile.projection``: раскладка читает значения по
+нему, а словарь остаётся валидным по схеме.
 """
 
 from __future__ import annotations
 
+import re
 from dataclasses import dataclass, field
 from typing import Final
 
@@ -32,10 +40,13 @@ from simorph.core.issues import Issue, IssueCode, Severity, issue
 from simorph.core.models.profile import ProfileParameter, ProfileSection, TerritorySection
 from simorph.core.world.layout import generation_values
 
-__all__ = ["BootstrapResult", "bootstrap_definition"]
+__all__ = ["BootstrapResult", "bootstrap_definition", "normalize_key"]
 
 #: С какого номера начинается производный ключ проигравшей записи.
 _FIRST_ORDINAL: Final = 2
+
+#: Символы, недопустимые в ключе словаря.
+_KEY_JUNK: Final = re.compile(r"[^a-z0-9_.]+")
 
 
 @dataclass(frozen=True, slots=True)
@@ -81,11 +92,11 @@ def _link(parameter: ProfileParameter | None, projection: str) -> ImlProfileLink
     )
 
 
-def _derived_entry(key: str, parameter: ProfileParameter | None) -> ImlEntry:
+def _derived_entry(key: str, projection: str, parameter: ProfileParameter | None) -> ImlEntry:
     """Запись для читаемого ключа: значение приходит из профиля."""
     return ImlEntry(
         key=key,
-        profile=_link(parameter, key),
+        profile=_link(parameter, projection),
         rule="derived",
         transform=ImlTransform(op="identity"),
         note=AUTO_NOTE,
@@ -108,6 +119,23 @@ def _unique_key(base: str, taken: set[str]) -> str:
     while f"{base}.{ordinal}" in taken:
         ordinal += 1
     return f"{base}.{ordinal}"
+
+
+def normalize_key(projection: str) -> str:
+    """Ключ словаря из имени проекции (T18-02, G18-04).
+
+    Шаблон ``^[a-z][a-z0-9_.]*$`` не допускает заглавных букв и дефиса,
+    поэтому ``Q_max`` становится ``q_max``, а ``TC-CMP-01`` — ``tc_cmp_01``.
+    Исходное имя проекции не теряется: оно остаётся в
+    ``profile.projection``, и генерация продолжает читать значение по нему.
+    """
+    cleaned = _KEY_JUNK.sub("_", projection.strip().lower())
+    cleaned = re.sub(r"_{2,}", "_", cleaned).strip("_.")
+    if not cleaned:
+        return "key"
+    if not cleaned[0].isascii() or not cleaned[0].isalpha():
+        return f"key.{cleaned}"
+    return cleaned
 
 
 def bootstrap_definition(
@@ -140,8 +168,8 @@ def bootstrap_definition(
     values = generation_values(territory)
     declared: dict[str, list[ProfileParameter]] = {}
     for parameter in territory.parameters:
-        for key in parameter.projection:
-            declared.setdefault(key, []).append(parameter)
+        for projection in parameter.projection:
+            declared.setdefault(normalize_key(projection), []).append(parameter)
 
     entries: list[ImlEntry] = []
     issues: list[Issue] = []
@@ -149,37 +177,41 @@ def bootstrap_definition(
     matched = 0
     unmatched = 0
 
-    for key in sorted(values):
-        owners = declared.get(key, [])
-        entries.append(_derived_entry(key, owners[-1] if owners else None))
+    for projection in sorted(values):
+        base = normalize_key(projection)
+        key = base if base not in taken else _unique_key(base, taken)
+        owners = declared.get(base, [])
+        entries.append(_derived_entry(key, projection, owners[-1] if owners else None))
         taken.add(key)
         matched += 1
         for loser in owners[:-1]:
             unique = _unique_key(key, taken)
-            entries.append(_manual_entry(unique, key, loser))
+            entries.append(_manual_entry(unique, projection, loser))
             taken.add(unique)
             unmatched += 1
             issues.append(
                 issue(
                     IssueCode.DUPLICATE_ID,
                     f"entries.{unique}.profile.projection",
-                    f"ключ {key!r}: параметр {loser.id!r} затирается более поздним"
+                    f"ключ {projection!r}: параметр {loser.id!r} затирается более поздним"
                     " параметром и не участвует в генерации",
                     severity=Severity.WARNING,
                 )
             )
 
-    for key in sorted(set(declared) - set(values)):
+    consumed = {normalize_key(projection) for projection in values}
+    for key in sorted(set(declared) - consumed):
         for index, parameter in enumerate(declared[key]):
-            unique = key if index == 0 else _unique_key(key, taken)
-            entries.append(_manual_entry(unique, key, parameter))
+            unique = key if index == 0 and key not in taken else _unique_key(key, taken)
+            projection = parameter.projection[0] if parameter.projection else key
+            entries.append(_manual_entry(unique, projection, parameter))
             taken.add(unique)
             unmatched += 1
             issues.append(
                 issue(
                     IssueCode.DANGLING_REFERENCE,
                     f"entries.{unique}.profile.parameter_id",
-                    f"ключ {key!r}: параметр {parameter.id!r} не попадает в генерацию",
+                    f"ключ {projection!r}: параметр {parameter.id!r} не попадает в генерацию",
                     severity=Severity.WARNING,
                 )
             )

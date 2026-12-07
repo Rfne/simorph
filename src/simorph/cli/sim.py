@@ -21,6 +21,7 @@ from simorph.cli.exit_codes import ExitCode
 from simorph.cli.project import add_common_options
 from simorph.core.canonical import compute_hash
 from simorph.core.errors import ProjectError
+from simorph.core.iml import read_iml_identity
 from simorph.core.logs import record_to_file
 from simorph.core.models.agent import AgentSection
 from simorph.core.models.exercise import ExerciseSection, Mission
@@ -162,6 +163,7 @@ def _cmd_run(args: argparse.Namespace, *, as_json: bool, logger: logging.Logger)
             project_hash=compute_hash(document),
             exercise_id=exercise.exercise_id,
             app_version=__version__,
+            iml=read_iml_identity(args.path),
         )
     if as_json:
         payload = report.to_dict()

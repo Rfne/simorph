@@ -11,6 +11,7 @@
 
 from __future__ import annotations
 
+from collections.abc import Mapping
 from pathlib import Path
 from typing import Any
 
@@ -43,6 +44,7 @@ def record_simulation(
     project_hash: str | None = None,
     exercise_id: str | None = None,
     app_version: str | None = None,
+    iml: Mapping[str, str] | None = None,
 ) -> dict[str, Any]:
     """Пишет отчёт симуляции и возвращает сводку записи."""
     bundle = simulation_bundle(
@@ -51,6 +53,7 @@ def record_simulation(
         project_hash=project_hash,
         exercise_id=exercise_id,
         app_version=app_version,
+        iml=iml,
     )
     return _record(store, bundle)
 
@@ -62,6 +65,7 @@ def record_pipeline(
     run_id: str | None = None,
     project_hash: str | None = None,
     app_version: str | None = None,
+    iml: Mapping[str, str] | None = None,
 ) -> dict[str, Any]:
     """Пишет отчёт конвейера и возвращает сводку записи."""
     bundle = pipeline_bundle(
@@ -69,6 +73,7 @@ def record_pipeline(
         run_id=run_id,
         project_hash=project_hash,
         app_version=app_version,
+        iml=iml,
     )
     return _record(store, bundle)
 
@@ -82,6 +87,7 @@ def record_to_file(
     exercise_id: str | None = None,
     app_version: str | None = None,
     run_id: str | None = None,
+    iml: Mapping[str, str] | None = None,
 ) -> dict[str, Any]:
     """Открывает журнал, пишет прогон и закрывает его."""
     target = Path(path)
@@ -93,6 +99,7 @@ def record_to_file(
                 run_id=run_id,
                 project_hash=project_hash,
                 app_version=app_version,
+                iml=iml,
             )
         else:
             summary = record_simulation(
@@ -102,6 +109,7 @@ def record_to_file(
                 project_hash=project_hash,
                 exercise_id=exercise_id,
                 app_version=app_version,
+                iml=iml,
             )
     summary["path"] = str(target)
     return summary

@@ -47,6 +47,7 @@ from simorph.ui.json_tree import (
     chevron_rect,
 )
 from simorph.ui.main_window import (
+    IML_KEY,
     SCENE_KEY,
     SECTION_TITLES,
     SIMULATION_KEY,
@@ -373,13 +374,15 @@ def test_territory_menu_builds_single_scene(window: MainWindow) -> None:
 
 
 @pytest.mark.ui
-def test_territory_menu_opens_simulation(window: MainWindow) -> None:
+def test_territory_menu_opens_iml(window: MainWindow) -> None:
     menu = window.context_menu_for(window.tree_model.node_for_path("profile.territories.0"))
     assert menu is not None
 
     menu.actions()[2].trigger()
 
-    assert window.tabs.current_key() == SIMULATION_KEY
+    assert window.tabs.current_key() == IML_KEY
+    assert window.iml_view is not None
+    assert window.iml_view.territory_id == "T-01"
 
 
 @pytest.mark.ui
@@ -454,13 +457,15 @@ def test_world_menu_preview_matches_double_click(window: MainWindow) -> None:
 
 
 @pytest.mark.ui
-def test_world_menu_opens_simulation(window: MainWindow) -> None:
+def test_world_menu_opens_iml(window: MainWindow) -> None:
     menu = window.context_menu_for(window.tree_model.node_for_path("world.scenes.0"))
     assert menu is not None
 
     menu.actions()[1].trigger()
 
-    assert window.tabs.current_key() == SIMULATION_KEY
+    assert window.tabs.current_key() == IML_KEY
+    assert window.iml_view is not None
+    assert window.iml_view.territory_id == "T-01"
 
 
 @pytest.mark.ui

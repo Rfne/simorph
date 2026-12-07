@@ -8,8 +8,14 @@ sidecar-документ рядом с проектом, поэтому прав
 
 from __future__ import annotations
 
-from simorph.core.iml.bootstrap import BootstrapResult, bootstrap_definition
-from simorph.core.iml.mapping import apply_definition, build_layout_with_iml, transform_value
+from simorph.core.iml.bootstrap import BootstrapResult, bootstrap_definition, normalize_key
+from simorph.core.iml.mapping import (
+    apply_definition,
+    build_layout_with_iml,
+    mark_scene_built_with_iml,
+    scene_hash_with_iml,
+    transform_value,
+)
 from simorph.core.iml.model import (
     AUTO_NOTE,
     IML_SCHEMA_VERSION,
@@ -45,10 +51,12 @@ from simorph.core.iml.store import (
     LoadedDefinition,
     SavedDefinition,
     check_nda_location,
+    definition_hash,
     definition_issues,
     dump_definition,
     iml_path,
     load_definition,
+    read_iml_identity,
     save_definition,
 )
 
@@ -81,6 +89,7 @@ __all__ = [
     "build_layout_with_iml",
     "check_definition",
     "check_nda_location",
+    "definition_hash",
     "definition_issues",
     "definition_of",
     "dump_definition",
@@ -89,8 +98,12 @@ __all__ = [
     "iml_schema_path",
     "load_definition",
     "load_iml_schema",
+    "mark_scene_built_with_iml",
+    "normalize_key",
     "parse_iml_payload",
+    "read_iml_identity",
     "save_definition",
+    "scene_hash_with_iml",
     "transform_value",
     "validate_iml_payload",
 ]

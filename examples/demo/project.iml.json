@@ -1,0 +1,204 @@
+{
+  "extra": {},
+  "iml_id": "IML-T-01-36a1",
+  "schema_version": "1.0",
+  "territories": [
+    {
+      "entries": [
+        {
+          "dynamics": null,
+          "editable": true,
+          "key": "building_floors_range",
+          "note": "автоматически",
+          "profile": {
+            "class": "C",
+            "parameter_id": "П-03",
+            "projection": "building_floors_range"
+          },
+          "rule": "derived",
+          "transform": {
+            "op": "identity",
+            "params": {}
+          },
+          "world": {
+            "asset": null,
+            "category": null,
+            "object_id": null
+          }
+        },
+        {
+          "dynamics": null,
+          "editable": true,
+          "key": "buildings_per_zone_range",
+          "note": "автоматически",
+          "profile": {
+            "class": "C",
+            "parameter_id": "П-02",
+            "projection": "buildings_per_zone_range"
+          },
+          "rule": "derived",
+          "transform": {
+            "op": "identity",
+            "params": {}
+          },
+          "world": {
+            "asset": null,
+            "category": null,
+            "object_id": null
+          }
+        },
+        {
+          "dynamics": null,
+          "editable": true,
+          "key": "equipment_height_range",
+          "note": "автоматически",
+          "profile": {
+            "class": "C",
+            "parameter_id": "П-05",
+            "projection": "equipment_height_range"
+          },
+          "rule": "derived",
+          "transform": {
+            "op": "identity",
+            "params": {}
+          },
+          "world": {
+            "asset": null,
+            "category": null,
+            "object_id": null
+          }
+        },
+        {
+          "dynamics": null,
+          "editable": true,
+          "key": "outdoor_equipment_count_range",
+          "note": "автоматически",
+          "profile": {
+            "class": "C",
+            "parameter_id": "П-04",
+            "projection": "outdoor_equipment_count_range"
+          },
+          "rule": "derived",
+          "transform": {
+            "op": "identity",
+            "params": {}
+          },
+          "world": {
+            "asset": null,
+            "category": null,
+            "object_id": null
+          }
+        },
+        {
+          "dynamics": null,
+          "editable": true,
+          "key": "tree_density_range",
+          "note": "автоматически",
+          "profile": {
+            "class": "C",
+            "parameter_id": "П-06",
+            "projection": "tree_density_range"
+          },
+          "rule": "derived",
+          "transform": {
+            "op": "identity",
+            "params": {}
+          },
+          "world": {
+            "asset": null,
+            "category": null,
+            "object_id": null
+          }
+        },
+        {
+          "dynamics": null,
+          "editable": true,
+          "key": "tree_height_range",
+          "note": "автоматически",
+          "profile": {
+            "class": "C",
+            "parameter_id": "П-07",
+            "projection": "tree_height_range"
+          },
+          "rule": "derived",
+          "transform": {
+            "op": "identity",
+            "params": {}
+          },
+          "world": {
+            "asset": null,
+            "category": null,
+            "object_id": null
+          }
+        },
+        {
+          "dynamics": null,
+          "editable": true,
+          "key": "water_bodies_count",
+          "note": "автоматически",
+          "profile": {
+            "class": "C",
+            "parameter_id": "П-08",
+            "projection": "water_bodies_count"
+          },
+          "rule": "derived",
+          "transform": {
+            "op": "identity",
+            "params": {}
+          },
+          "world": {
+            "asset": null,
+            "category": null,
+            "object_id": null
+          }
+        },
+        {
+          "dynamics": null,
+          "editable": true,
+          "key": "wind_speed_mps",
+          "note": "автоматически",
+          "profile": {
+            "class": null,
+            "parameter_id": "П-09",
+            "projection": "wind_speed_mps"
+          },
+          "rule": "derived",
+          "transform": {
+            "op": "identity",
+            "params": {}
+          },
+          "world": {
+            "asset": null,
+            "category": null,
+            "object_id": null
+          }
+        },
+        {
+          "dynamics": null,
+          "editable": true,
+          "key": "zone_partition_count",
+          "note": "автоматически",
+          "profile": {
+            "class": "C",
+            "parameter_id": "П-01",
+            "projection": "zone_partition_count"
+          },
+          "rule": "derived",
+          "transform": {
+            "op": "identity",
+            "params": {}
+          },
+          "world": {
+            "asset": null,
+            "category": null,
+            "object_id": null
+          }
+        }
+      ],
+      "extra": {},
+      "rules": [],
+      "source_profile_hash": "sha256:d84e24dd94450ac0a7bc0bed14943987c892f4dfaba28ae595a70ba181b5a3e7",
+      "territory_id": "T-01"
+    }
+  ]
+}

@@ -31,8 +31,19 @@ from PySide6.QtWidgets import (
 )
 from shiboken6 import isValid
 
-from simorph.core.errors import ProjectError, StaleLockError
+from simorph.core.errors import (
+    ProjectError,
+    ProjectFormatError,
+    ProjectNotFoundError,
+    StaleLockError,
+)
 from simorph.core.factory import new_project
+from simorph.core.iml import (
+    ImlDefinition,
+    definition_of,
+    iml_path,
+    load_definition,
+)
 from simorph.core.issues import Issue
 from simorph.core.models.project import ProjectDocument
 from simorph.core.naming import NO_TERRITORIES_NOTE, apply_default_name, has_no_active_territories
@@ -43,6 +54,7 @@ from simorph.settings import THEMES, ApplicationSettings
 from simorph.ui import theme
 from simorph.ui.agent_view import AgentView
 from simorph.ui.commands import DocumentStore
+from simorph.ui.iml_view import ImlView
 from simorph.ui.inspector import InspectorPanel
 from simorph.ui.json_tree import DENSITY_TITLES, JsonTreeView, TreeDensity
 from simorph.ui.logs_view import LogsView
@@ -62,6 +74,8 @@ from simorph.ui.validation_panel import ValidationPanel
 __all__ = [
     "AGENT_KEY",
     "AGENT_TITLE",
+    "IML_KEY",
+    "IML_TITLE",
     "LOGS_KEY",
     "LOGS_TITLE",
     "MISSION_KEY",
@@ -89,6 +103,10 @@ SECTION_TITLES: dict[str, str] = {
 #: Ключ и заголовок вкладки 3D-сцены: это не раздел, а вид мира.
 SCENE_KEY = "scene"
 SCENE_TITLE = "3D-сцена"
+
+#: Ключ и заголовок вкладки имитационной модели: словарь «профиль → мир».
+IML_KEY = "iml"
+IML_TITLE = "Имитационная модель"
 
 #: Ключ и заголовок вкладки агента: состав и предпросмотр.
 AGENT_KEY = "agent"
@@ -131,6 +149,7 @@ class MainWindow(QMainWindow):
         self._store = DocumentStore(new_project("без имени"))
         self._issues: list[Issue] = []
         self._section_editors: dict[str, QWidget] = {}
+        self._iml_cache: tuple[int, dict[str, ImlDefinition]] | None = None
         self._current_theme = theme.apply_theme(_app(), self._settings.theme)
         self._confirmations_enabled = True
         self._context_territory = ""
@@ -249,6 +268,11 @@ class MainWindow(QMainWindow):
         self.action_scene.setToolTip("Обзор мира: орбита, зум, освещение, снимок")
         self.action_scene.triggered.connect(lambda: self.open_scene())
 
+        self.action_iml = QAction(IML_TITLE, self)
+        self.action_iml.setShortcut(QKeySequence("F12"))
+        self.action_iml.setToolTip("Словарь ключей «профиль → мир» и перестроение мира")
+        self.action_iml.triggered.connect(lambda: self.open_iml())
+
         self.action_agent = QAction(AGENT_TITLE, self)
         self.action_agent.setShortcut(QKeySequence("F7"))
         self.action_agent.setToolTip("Состав агента и 3D-предпросмотр")
@@ -288,8 +312,10 @@ class MainWindow(QMainWindow):
         self.action_territory_scene = QAction("Создать 3D-модель", self)
         self.action_territory_scene.triggered.connect(self._build_context_territory)
 
-        self.action_territory_simulation = QAction("Имитационная модель", self)
-        self.action_territory_simulation.triggered.connect(lambda: self.open_simulation())
+        self.action_territory_simulation = QAction(IML_TITLE, self)
+        self.action_territory_simulation.triggered.connect(
+            lambda: self.open_iml(self._context_territory or None)
+        )
 
         self.action_territory_exclude = QAction("Исключить из проекта", self)
         self.action_territory_exclude.triggered.connect(self._toggle_context_territory)
@@ -341,6 +367,7 @@ class MainWindow(QMainWindow):
         project_menu.addAction(self.action_validate)
         project_menu.addAction(self.action_search)
         project_menu.addAction(self.action_scene)
+        project_menu.addAction(self.action_iml)
         project_menu.addAction(self.action_agent)
         project_menu.addAction(self.action_mission)
         project_menu.addAction(self.action_simulation)
@@ -362,6 +389,7 @@ class MainWindow(QMainWindow):
         toolbar.addSeparator()
         toolbar.addAction(self.action_validate)
         toolbar.addAction(self.action_scene)
+        toolbar.addAction(self.action_iml)
         toolbar.addAction(self.action_agent)
         toolbar.addAction(self.action_mission)
         toolbar.addAction(self.action_simulation)
@@ -410,8 +438,36 @@ class MainWindow(QMainWindow):
 
     # --- документ --------------------------------------------------------
 
+    def _iml_definitions(self) -> dict[str, ImlDefinition]:
+        """Словари территорий из sidecar-файла: от них зависит статус сцен.
+
+        Файл читается один раз на версию: правка в инспекторе не должна
+        перечитывать определение на каждое нажатие клавиши (T19-05).
+        """
+        path = self._session.path
+        if path is None:
+            return {}
+        target = iml_path(path.parent, path.stem)
+        try:
+            mtime = target.stat().st_mtime_ns
+        except OSError:
+            self._iml_cache = None
+            return {}
+        if self._iml_cache is not None and self._iml_cache[0] == mtime:
+            return self._iml_cache[1]
+        try:
+            loaded = load_definition(target)
+        except (ProjectFormatError, ProjectNotFoundError):
+            return {}
+        definitions = {
+            territory.territory_id: definition_of(loaded.document, territory)
+            for territory in loaded.document.territories
+        }
+        self._iml_cache = (mtime, definitions)
+        return definitions
+
     def _bind_document(self, document: ProjectDocument) -> None:
-        self._model.set_document(document)
+        self._model.set_document(document, self._iml_definitions())
         self._search.set_document(document)
         self._refresh_editors()
         self._tree.expandToDepth(0)
@@ -430,9 +486,12 @@ class MainWindow(QMainWindow):
         self.action_territory_scene.setEnabled(not read_only)
         self.action_world_rebuild.setEnabled(not read_only)
         self.action_territory_exclude.setEnabled(not read_only)
+        iml = self._section_editors.get(IML_KEY)
+        if isinstance(iml, ImlView):
+            iml.set_read_only(read_only)
 
     def _on_document_changed(self, document: ProjectDocument) -> None:
-        self._model.set_document(document)
+        self._model.set_document(document, self._iml_definitions())
         self._search.set_document(document)
         self._refresh_editors()
         self._inspector.refresh()
@@ -465,6 +524,11 @@ class MainWindow(QMainWindow):
         logs = self._section_editors.get(LOGS_KEY)
         if isinstance(logs, LogsView):
             logs.set_project_path(self._session.path)
+        iml = self._section_editors.get(IML_KEY)
+        if isinstance(iml, ImlView):
+            iml.set_project_path(self._session.path)
+            iml.set_read_only(self._session.read_only)
+            iml.rebuild(self._store.document)
 
     def _refresh_issues(self) -> None:
         self._issues = validate_document(self._store.document)
@@ -545,6 +609,12 @@ class MainWindow(QMainWindow):
         """Открытый 3D-вид или ``None``."""
         view = self._section_editors.get(SCENE_KEY)
         return view if isinstance(view, SceneView) else None
+
+    @property
+    def iml_view(self) -> ImlView | None:
+        """Открытая вкладка имитационной модели или ``None``."""
+        view = self._section_editors.get(IML_KEY)
+        return view if isinstance(view, ImlView) else None
 
     @property
     def agent_view(self) -> AgentView | None:
@@ -692,6 +762,8 @@ class MainWindow(QMainWindow):
         for editor in self._section_editors.values():
             if isinstance(editor, SectionEditor):
                 editor.view.set_density(value)
+            elif isinstance(editor, ImlView):
+                editor.set_density(value)
 
     @property
     def tree_density(self) -> TreeDensity:
@@ -724,15 +796,17 @@ class MainWindow(QMainWindow):
 
         scenes = []
         built: list[str] = []
+        definitions = self._iml_definitions()
         for scene in world.scenes:
             if scene.territory_id not in targets:
                 scenes.append(scene)
                 continue
-            if not force and scene_status(scene, world, profile) == "actual":
+            definition = definitions.get(scene.territory_id)
+            if not force and scene_status(scene, world, profile, definition) == "actual":
                 scenes.append(scene)
                 continue
             updated = scene.model_copy()
-            mark_scene_built(updated, world, profile)
+            mark_scene_built(updated, world, profile, definition)
             scenes.append(updated)
             built.append(updated.territory_id)
 
@@ -751,6 +825,41 @@ class MainWindow(QMainWindow):
             if first is not None:
                 self.open_scene(territory_id=first)
         return built
+
+    def _rebuild_iml_world(self, territory_id: str) -> bool:
+        """Перестраивает мир территории по словарю (T19-05, G19-04).
+
+        Сцена получает хэш раскладки, посчитанный через словарь, и статус
+        «актуальна». Симуляция не запускается и прогон не пишется: это
+        отдельное действие пульта.
+        """
+        if self._session.read_only:
+            self._status_label.setText("проект открыт только для чтения")
+            return False
+        view = self.iml_view
+        definition = view.definition(territory_id) if view is not None else None
+        if definition is None:
+            self._status_label.setText(f"нет словаря территории {territory_id}")
+            return False
+        document = self._store.document
+        world = ensure_scenes(document.world, document.profile)
+        scenes = []
+        for scene in world.scenes:
+            if scene.territory_id != territory_id:
+                scenes.append(scene)
+                continue
+            updated = scene.model_copy()
+            mark_scene_built(updated, world, document.profile, definition)
+            scenes.append(updated)
+        after = document.model_copy(update={"world": world.model_copy(update={"scenes": scenes})})
+        self._iml_cache = None
+        self._store.set_document(after, text=f"перестроение мира {territory_id} по словарю")
+        self._status_label.setText(f"мир перестроен по словарю территории {territory_id}")
+        return True
+
+    def _export_iml(self, territory_id: str) -> None:
+        """Экспорт словаря в Markdown появится на этапе 20."""
+        self._status_label.setText(f"экспорт словаря территории {territory_id} в Markdown: этап 20")
 
     def toggle_territory(self, territory_id: str) -> bool:
         """Исключает территорию или возвращает её в проект (TRD 16.3.3)."""
@@ -818,6 +927,7 @@ class MainWindow(QMainWindow):
             for section in SECTION_TITLES
         }
         factories[SCENE_KEY] = lambda: (SCENE_TITLE, self._make_scene_view())
+        factories[IML_KEY] = lambda: (IML_TITLE, self._make_iml_view())
         factories[AGENT_KEY] = lambda: (AGENT_TITLE, self._make_agent_view())
         factories[MISSION_KEY] = lambda: (MISSION_TITLE, self._make_mission_view())
         factories[SIMULATION_KEY] = lambda: (
@@ -845,7 +955,12 @@ class MainWindow(QMainWindow):
         return editor
 
     def _make_scene_view(self, territory_id: str | None = None) -> SceneView:
-        view = SceneView(self._store.document, self._settings, territory_id=territory_id)
+        view = SceneView(
+            self._store.document,
+            self._settings,
+            territory_id=territory_id,
+            project_path=self._session.path,
+        )
         self._section_editors[SCENE_KEY] = view
         return view
 
@@ -862,6 +977,36 @@ class MainWindow(QMainWindow):
             SCENE_KEY,
             SCENE_TITLE,
             self._make_scene_view(territory_id),
+        )
+
+    def _make_iml_view(self, territory_id: str | None = None) -> ImlView:
+        view = ImlView(
+            self._store,
+            self._settings,
+            project_path=self._session.path,
+            territory_id=territory_id,
+        )
+        view.scene_requested.connect(lambda tid: self.open_scene(territory_id=tid))
+        view.rebuild_requested.connect(self._rebuild_iml_world)
+        view.export_requested.connect(self._export_iml)
+        view.status_message.connect(self._status_label.setText)
+        view.set_read_only(self._session.read_only)
+        self._section_editors[IML_KEY] = view
+        return view
+
+    def open_iml(self, territory_id: str | None = None) -> int:
+        """Открывает вкладку имитационной модели или переключает территорию."""
+        existing = self._tabs.index_of(IML_KEY)
+        if existing >= 0:
+            self._tabs.setCurrentIndex(existing)
+            view = self._section_editors.get(IML_KEY)
+            if territory_id and isinstance(view, ImlView):
+                view.select_territory(territory_id)
+            return existing
+        return self._tabs.open_editor(
+            IML_KEY,
+            IML_TITLE,
+            self._make_iml_view(territory_id),
         )
 
     def open_territory(self, territory_id: str) -> int:
@@ -954,6 +1099,7 @@ class MainWindow(QMainWindow):
             editor,
             (
                 AgentView,
+                ImlView,
                 LogsView,
                 MissionView,
                 PipelineView,

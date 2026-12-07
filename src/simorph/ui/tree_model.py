@@ -22,7 +22,7 @@ from __future__ import annotations
 
 from dataclasses import dataclass, field
 from enum import StrEnum
-from typing import Any
+from typing import TYPE_CHECKING, Any
 
 from pydantic import BaseModel
 from PySide6.QtCore import (
@@ -41,6 +41,11 @@ from simorph.core.models.world import WorldSection
 from simorph.core.profile.spec import BLOCK_TITLES
 from simorph.core.world.status import scene_status
 from simorph.ui.icons import GROUP_COLORS, letter_icon
+
+if TYPE_CHECKING:
+    from collections.abc import Mapping
+
+    from simorph.core.iml.model import ImlDefinition
 
 __all__ = [
     "BADGE_ROLE",
@@ -392,12 +397,13 @@ def _territory_status(
     world: WorldSection,
     profile: ProfileSection,
     territory_id: str,
+    definition: ImlDefinition | None = None,
 ) -> str:
     """Статус сцены территории; ``missing``, если сцены ещё нет."""
     scene = world.scene_for(territory_id)
     if scene is None:
         return "missing"
-    return scene_status(scene, world, profile)
+    return scene_status(scene, world, profile, definition)
 
 
 def _territory_details(territory: TerritorySection) -> str:
@@ -421,10 +427,11 @@ def _territory_node(
     index: int,
     world: WorldSection,
     profile: ProfileSection,
+    definition: ImlDefinition | None = None,
 ) -> TreeNode:
     """Территория в «Профиле»: десять групп A–J вместо отдельных параметров."""
     path = f"profile.territories.{index}"
-    status = _territory_status(world, profile, territory.territory_id)
+    status = _territory_status(world, profile, territory.territory_id, definition)
     label = f"{territory.territory_id} · {territory.display_name}"
     if territory.excluded:
         label = f"{label} (исключена)"
@@ -464,7 +471,11 @@ def _territory_node(
     return node
 
 
-def _build_profile(section: ProfileSection, world: WorldSection) -> TreeNode:
+def _build_profile(
+    section: ProfileSection,
+    world: WorldSection,
+    definitions: Mapping[str, ImlDefinition] | None = None,
+) -> TreeNode:
     """Раздел «Профиль»: заказчик, признак NDA и территории с группами A–J."""
     node = TreeNode(label="Профиль", kind=NodeKind.GROUP, path="profile", section="profile")
     node.children.append(
@@ -495,7 +506,8 @@ def _build_profile(section: ProfileSection, world: WorldSection) -> TreeNode:
         f"{len(section.active_territories())}",
     )
     for index, territory in enumerate(section.territories):
-        territories.children.append(_territory_node(territory, index, world, section))
+        definition = definitions.get(territory.territory_id) if definitions else None
+        territories.children.append(_territory_node(territory, index, world, section, definition))
     node.children.append(territories)
     return node
 
@@ -511,7 +523,11 @@ def _decorate_world(scene_node: TreeNode) -> None:
             item.type_letter = letter
 
 
-def _build_world(world: WorldSection, profile: ProfileSection) -> TreeNode:
+def _build_world(
+    world: WorldSection,
+    profile: ProfileSection,
+    definitions: Mapping[str, ImlDefinition] | None = None,
+) -> TreeNode:
     """Раздел «Мир»: территории и элементы их сцен, без исключённых."""
     node = TreeNode(label="Мир", kind=NodeKind.GROUP, path="world", section="world")
     node.children.append(
@@ -545,7 +561,8 @@ def _build_world(world: WorldSection, profile: ProfileSection) -> TreeNode:
         built.label = f"{scene.territory_id} · {names.get(scene.territory_id, scene.territory_id)}"
         # Статус считается по хэшу раскладки, а не берётся из поля: правка
         # параметров профиля делает сцену устаревшей ещё до пересборки.
-        status = scene_status(scene, world, profile)
+        definition = definitions.get(scene.territory_id) if definitions else None
+        status = scene_status(scene, world, profile, definition)
         built.status = status
         built.value_text = built.status_text
         built.territory_id = scene.territory_id
@@ -556,14 +573,17 @@ def _build_world(world: WorldSection, profile: ProfileSection) -> TreeNode:
     return node
 
 
-def build_tree(document: ProjectDocument) -> TreeNode:
+def build_tree(
+    document: ProjectDocument,
+    definitions: Mapping[str, ImlDefinition] | None = None,
+) -> TreeNode:
     """Строит корень дерева: проект и шесть групп разделов."""
     root = TreeNode(label=document.name, kind=NodeKind.ROOT, path="", section="project")
     for name, title, letter in SECTION_FIELDS:
         if name == "profile":
-            group = _build_profile(document.profile, document.world)
+            group = _build_profile(document.profile, document.world, definitions)
         elif name == "world":
-            group = _build_world(document.world, document.profile)
+            group = _build_world(document.world, document.profile, definitions)
         else:
             group = _build(
                 getattr(document, name),
@@ -595,10 +615,14 @@ class ProjectTreeModel(QAbstractItemModel):
 
     # --- наполнение -----------------------------------------------------
 
-    def set_document(self, document: ProjectDocument) -> None:
-        """Перестраивает дерево из документа."""
+    def set_document(
+        self,
+        document: ProjectDocument,
+        definitions: Mapping[str, ImlDefinition] | None = None,
+    ) -> None:
+        """Перестраивает дерево из документа; словари задают статус сцен."""
         self.beginResetModel()
-        self._root = build_tree(document)
+        self._root = build_tree(document, definitions)
         self._by_path = {}
         for node in self.walk():
             self._by_path[node.path] = node
