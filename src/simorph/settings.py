@@ -27,6 +27,7 @@ KEY_EDITOR = "tools/editor"
 KEY_LAST_DIR = "files/last_dir"
 KEY_SEARCH_HISTORY = "search/history"
 KEY_LAYOUT = "ui/layout"
+KEY_TERRITORY = "profile/territory"
 
 #: Сколько недавних проектов помнить.
 RECENT_LIMIT = 10
@@ -166,6 +167,26 @@ class ApplicationSettings:
     def layout(self, value: list[str]) -> None:
         self._settings.setValue(KEY_LAYOUT, list(value))
 
+    @property
+    def territory_id(self) -> str | None:
+        """Территория, которую показывает окно «Профиль» в прошлом сеансе.
+
+        Это же значение определяет, чей словарь ИМ попадает в журнал прогона:
+        прогон должен ссылаться на территорию, которую видит пользователь,
+        а не на первую в файле.
+        """
+        value = self._settings.value(KEY_TERRITORY)
+        text = str(value).strip() if value is not None else ""
+        return text or None
+
+    @territory_id.setter
+    def territory_id(self, value: str | None) -> None:
+        text = str(value).strip() if value is not None else ""
+        if not text:
+            self._settings.remove(KEY_TERRITORY)
+            return
+        self._settings.setValue(KEY_TERRITORY, text)
+
     def to_dict(self) -> dict[str, Any]:
         """Снимок настроек для диагностики."""
         editor = self.editor_path
@@ -178,6 +199,7 @@ class ApplicationSettings:
             "recent": [str(item) for item in self.recent_projects],
             "search_history": self.search_history,
             "layout": self.layout,
+            "territory_id": self.territory_id,
         }
 
     def sync(self) -> None:

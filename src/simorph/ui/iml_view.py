@@ -93,6 +93,7 @@ from simorph.settings import ApplicationSettings
 from simorph.ui.commands import DocumentStore
 from simorph.ui.iml_model import (
     COLUMN_TITLES,
+    COLUMN_WIDTHS,
     COMPACT_COLUMNS,
     KEY_ROLE,
     STATUS_GLYPHS,
@@ -160,9 +161,13 @@ _ERROR_COLOR = QColor("#e5534b")
 
 
 def _muted(palette: QPalette) -> QColor:
-    """Цвет служебного текста: производный от темы, как в дереве проекта."""
+    """Цвет служебного текста: только для статуса «не сопоставлено».
+
+    Остальные ячейки таблицы рисуются обычным ``Text``: приглушение без
+    функционального смысла делало значения неразличимыми.
+    """
     color = QColor(palette.color(QPalette.ColorRole.Mid))
-    color.setAlpha(150)
+    color.setAlpha(190)
     return color
 
 
@@ -573,9 +578,8 @@ class ImlKeyDelegate(QStyledItemDelegate):
             )
             painter.setPen(color or palette.color(QPalette.ColorRole.Text))
         else:
-            painter.setPen(
-                palette.color(QPalette.ColorRole.Text) if column == 0 else _muted(palette)
-            )
+            # Значения колонок — обычным цветом темы: серый без смысла не читается.
+            painter.setPen(palette.color(QPalette.ColorRole.Text))
         painter.drawText(
             text_rect,
             int(Qt.AlignmentFlag.AlignLeft | Qt.AlignmentFlag.AlignVCenter),
@@ -608,8 +612,10 @@ class ImlView(QWidget):
 
     #: Открыть 3D-сцену территории.
     scene_requested = Signal(str)
-    #: Экспорт определения (появится на этапе 20).
+    #: Экспорт определения одной территории.
     export_requested = Signal(str)
+    #: Экспорт всей модели: все территории и все их ключи.
+    export_model_requested = Signal()
     #: Перестроить мир через словарь; выполняет главное окно.
     rebuild_requested = Signal(str)
     #: Сообщение в статус-бар.
@@ -635,7 +641,7 @@ class ImlView(QWidget):
         self._is_new = False
         self._issues: list[Issue] = []
         self._load_issues: list[Issue] = []
-        self._territory_id = territory_id or self._first_territory()
+        self._territory_id = territory_id or settings.territory_id or self._first_territory()
         self.setObjectName("editor_iml")
 
         self._iml_store = ImlDocumentStore(self._initial_document())
@@ -696,10 +702,13 @@ class ImlView(QWidget):
         self._tree.setItemDelegate(self._delegate)
         header = self._tree.header()
         header.setSortIndicatorShown(True)
+        header.setSectionsMovable(True)
         header.setStretchLastSection(True)
-        for column in range(len(COLUMN_TITLES) - 1):
-            header.setSectionResizeMode(column, QHeaderView.ResizeMode.ResizeToContents)
-        header.setSectionResizeMode(len(COLUMN_TITLES) - 1, QHeaderView.ResizeMode.Stretch)
+        # Границы колонок тянутся пользователем; стартовые ширины — разумные,
+        # а не «по содержимому», иначе таблица перестраивается при каждой правке.
+        header.setSectionResizeMode(QHeaderView.ResizeMode.Interactive)
+        for column, width in enumerate(COLUMN_WIDTHS):
+            header.resizeSection(column, width)
         self._tree.selectionModel().currentChanged.connect(self._on_selection_changed)
 
         self._summary_label = QLabel("")
@@ -741,8 +750,13 @@ class ImlView(QWidget):
         )
         self._rebuild_button.clicked.connect(self.rebuild_world)
         self._export_button = QPushButton("Экспорт…")
-        self._export_button.setToolTip("Экспорт определения в Markdown")
+        self._export_button.setToolTip("Экспорт словаря выбранной территории в Markdown")
         self._export_button.clicked.connect(self.request_export)
+        self._export_model_button = QPushButton("Экспорт всей ИМ…")
+        self._export_model_button.setToolTip(
+            "Экспорт всей модели в Markdown: все территории и все их ключи"
+        )
+        self._export_model_button.clicked.connect(self.request_export_model)
         self._scene_button = QPushButton("Открыть 3D-сцену")
         self._scene_button.clicked.connect(self.open_scene)
         self._save_button = QPushButton("Сохранить")
@@ -765,6 +779,7 @@ class ImlView(QWidget):
         bottom.addWidget(self._check_button)
         bottom.addWidget(self._rebuild_button)
         bottom.addWidget(self._export_button)
+        bottom.addWidget(self._export_model_button)
         bottom.addWidget(self._scene_button)
         bottom.addWidget(self._save_button)
 
@@ -1064,6 +1079,7 @@ class ImlView(QWidget):
         if not isinstance(value, str) or not value or value == self._territory_id:
             return
         self._territory_id = value
+        self._settings.territory_id = value
         self._current_key = ""
         self._is_new = False
         self._ensure_territory(value)
@@ -1208,10 +1224,18 @@ class ImlView(QWidget):
         return True
 
     def request_export(self) -> None:
-        """Просит главное окно выгрузить определение (этап 20)."""
+        """Просит главное окно выгрузить определение в Markdown (T20-01)."""
         if not self._territory_id:
             return
         self.export_requested.emit(self._territory_id)
+
+    def request_export_model(self) -> None:
+        """Просит главное окно выгрузить всю модель: все территории и ключи."""
+        self.export_model_requested.emit()
+
+    def set_status_text(self, text: str, *, error: bool = False) -> None:
+        """Показывает сообщение в нижней строке (например, итог экспорта)."""
+        self._set_status(text, error=error)
 
     def open_scene(self) -> None:
         if self._territory_id:

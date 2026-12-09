@@ -238,6 +238,57 @@ def test_sim_run_writes_log(project_path: Path, capfd: pytest.CaptureFixture[str
     assert runs[0]["status"] == "finished"
 
 
+def test_sim_run_territory_selects_iml_identity(
+    project_path: Path, capfd: pytest.CaptureFixture[str]
+) -> None:
+    """``--territory`` пишет в журнал словарь выбранной территории."""
+    from simorph.core.iml import ImlDocument, ImlEntry, ImlTerritory, iml_path, save_definition
+
+    save_definition(
+        ImlDocument(
+            schema_version="1.0",
+            iml_id="IML-T-01-7f3a",
+            territories=[
+                ImlTerritory(
+                    territory_id="T-01",
+                    entries=[ImlEntry(key="zone.count", rule="derived")],
+                ),
+                ImlTerritory(
+                    territory_id="T-02",
+                    entries=[ImlEntry(key="weather.wind", rule="derived")],
+                ),
+            ],
+        ),
+        iml_path(project_path.parent, project_path.stem),
+    )
+    database = default_log_path(project_path)
+
+    code = main(
+        [
+            "sim",
+            "run",
+            str(project_path),
+            "--duration",
+            "0.02",
+            "--no-pace",
+            "--log",
+            str(database),
+            "--territory",
+            "T-02",
+            "--json",
+        ]
+    )
+    capfd.readouterr()
+
+    assert code == int(ExitCode.OK)
+    with open_store(database) as store:
+        runs = store.list_runs()
+        run = store.get_run(runs[0]["run_id"])
+
+    assert run is not None
+    assert run["config"]["territory_id"] == "T-02"
+
+
 def test_pipeline_run_writes_log(project_path: Path, capfd: pytest.CaptureFixture[str]) -> None:
     database = default_log_path(project_path)
 

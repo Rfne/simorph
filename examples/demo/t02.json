@@ -1,0 +1,101 @@
+{
+  "bounds": {
+    "center": [
+      0.0,
+      0.0,
+      75.848
+    ],
+    "diagonal": 2836.087,
+    "max": [
+      1000.0,
+      1000.0,
+      180.0
+    ],
+    "min": [
+      -1000.0,
+      -1000.0,
+      -28.303
+    ],
+    "radius": 1418.044,
+    "size": [
+      2000.0,
+      2000.0,
+      208.303
+    ]
+  },
+  "camera": {
+    "distance": 3119.695845078163,
+    "fov_deg": 60.0,
+    "max_distance": 6239.391690156326,
+    "pitch_deg": -40.0,
+    "radius": 1418.0435659446193,
+    "target": [
+      0.0,
+      0.0,
+      75.84840415561486
+    ],
+    "yaw_deg": 45.0
+  },
+  "depth_max": 7373.827,
+  "depth_min": 2087.605,
+  "pose": {
+    "eye": [
+      -1689.861934525142,
+      -1689.861934525142,
+      2081.1502393624355
+    ],
+    "target": [
+      0.0,
+      0.0,
+      75.84840415561486
+    ],
+    "up": [
+      0.0,
+      0.0,
+      1.0
+    ]
+  },
+  "scene": {
+    "bodies": 552,
+    "build_seconds": 0.212,
+    "by_category": {
+      "building": 64,
+      "equipment": 320,
+      "terrain": 7,
+      "tree": 150,
+      "water": 3,
+      "zone": 8
+    },
+    "error": null,
+    "limit": 1000,
+    "objects": 552,
+    "status": "ready",
+    "truncated": 0,
+    "warnings": 0
+  },
+  "scene_id": "S-02",
+  "seed": 42,
+  "sensor": {
+    "baseline_m": 0.12,
+    "far": 7373.826542912021,
+    "fov_deg": 60.0,
+    "height": 480,
+    "mode": "mono",
+    "near": 0.14180435659446194,
+    "width": 640
+  },
+  "sun": {
+    "azimuth_deg": 135.0,
+    "elevation_deg": 40.0,
+    "phase": "day"
+  },
+  "territory_id": "T-02",
+  "weather": {
+    "direction_deg": 0.0,
+    "gust_model": "none",
+    "precipitation": "none",
+    "speed_mps": 0.0,
+    "vibration_amplitude_m": 0.0
+  },
+  "world_id": "W-01"
+}

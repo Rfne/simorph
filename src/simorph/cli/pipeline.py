@@ -95,6 +95,11 @@ def build_pipeline_parser(subparsers: Any) -> None:
         default=None,
         help="записать прогон в журнал SQLite (путь к run.sqlite)",
     )
+    run_parser.add_argument(
+        "--territory",
+        default=None,
+        help="территория, чей словарь ИМ записывается в журнал (по умолчанию первая)",
+    )
 
     sources_parser = actions.add_parser("sources", help="дерево исходников и устаревание")
     add_common_options(sources_parser)
@@ -236,7 +241,7 @@ def _cmd_run(args: argparse.Namespace, *, as_json: bool, logger: logging.Logger)
             kind="pipeline",
             project_hash=compute_hash(document),
             app_version=__version__,
-            iml=read_iml_identity(args.path),
+            iml=read_iml_identity(args.path, args.territory),
         )
     if as_json:
         payload = report.to_dict()

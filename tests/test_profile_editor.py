@@ -131,6 +131,39 @@ def test_export_writes_envelope(editor: ProfileEditor, tmp_path: Path) -> None:
 
 
 @pytest.mark.ui
+def test_export_tree_markdown(editor: ProfileEditor, tmp_path: Path) -> None:
+    target = tmp_path / "profile.md"
+
+    assert editor.export_file(target, fmt="md")
+
+    text = target.read_text(encoding="utf-8")
+    assert "**Профиль**" in text
+    assert "`profile.territories.0`" in text
+    assert "groups.A" in text
+
+
+@pytest.mark.ui
+def test_export_nda_tree_is_refused_outside_root(
+    qtbot: object,
+    project_document: ProjectDocument,
+    isolated_settings: ApplicationSettings,
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    store = DocumentStore(
+        project_document.model_copy(update={"profile": build_reference_profile("tatneft")})
+    )
+    created = ProfileEditor(store, isolated_settings)
+    qtbot.addWidget(created)  # type: ignore[attr-defined]
+    monkeypatch.setattr(
+        "simorph.ui.profile_editor.QMessageBox.warning", lambda _parent, _title, _text: None
+    )
+
+    assert not created.export_file(tmp_path / "leak.md", fmt="md")
+    assert not (tmp_path / "leak.md").exists()
+
+
+@pytest.mark.ui
 def test_export_nda_profile_is_refused_outside_root(
     qtbot: object,
     project_document: ProjectDocument,
@@ -555,3 +588,134 @@ def test_toggle_exclusion_marks_scene_stale(
 
     store.undo()
     assert store.document.profile.territories[0].excluded
+
+
+@pytest.mark.ui
+def test_territory_choice_is_remembered(
+    qtbot: object, project_document: ProjectDocument, isolated_settings: ApplicationSettings
+) -> None:
+    """Выбор в тулбаре переживает переоткрытие окна профиля (TRD 16.6)."""
+    from simorph.core.models.profile import CustomerSection, ProfileSection, TerritorySection
+
+    section = ProfileSection(
+        schema_version=CURRENT_VERSION,
+        customer=CustomerSection(display_name="Тест"),
+        territories=[
+            TerritorySection(
+                territory_id="T-01",
+                display_name="Первая",
+                parameters=[{"id": "П-01", "value": "a", "class": "N"}],
+            ),
+            TerritorySection(
+                territory_id="T-02",
+                display_name="Вторая",
+                parameters=[{"id": "П-01", "value": "b", "class": "N"}],
+            ),
+        ],
+    )
+    store = DocumentStore(project_document.model_copy(update={"profile": section}))
+    created = ProfileEditor(store, isolated_settings)
+    qtbot.addWidget(created)  # type: ignore[attr-defined]
+
+    assert created.territory is not None
+    assert created.territory.territory_id == "T-01"
+    assert isolated_settings.territory_id == "T-01"
+
+    created._territory_combo.setCurrentIndex(1)
+
+    assert created.territory is not None
+    assert created.territory.territory_id == "T-02"
+    assert isolated_settings.territory_id == "T-02"
+
+    reopened = ProfileEditor(store, isolated_settings)
+    qtbot.addWidget(reopened)  # type: ignore[attr-defined]
+    assert reopened.territory is not None
+    assert reopened.territory.territory_id == "T-02"
+
+
+@pytest.mark.ui
+def test_import_file_reads_registry_directly(
+    qtbot: object,
+    project_document: ProjectDocument,
+    isolated_settings: ApplicationSettings,
+    tmp_path: Path,
+) -> None:
+    """Путь без мастера тоже принимает реестр: территории и заказчик."""
+    from simorph.core.factory import build_profile
+
+    store = DocumentStore(project_document.model_copy(update={"profile": build_profile()}))
+    created = ProfileEditor(store, isolated_settings)
+    qtbot.addWidget(created)  # type: ignore[attr-defined]
+    registry = {
+        "schema": "customer-profile-registry/mock",
+        "customer": {"display_name": "ПАО «Татнефть»", "customer_id": "CUST-TATNEFT-MOCK"},
+        "profiles": [
+            {"profile_id": "P-01", "name_mock": "НПЗ", "territory": {"area_km2": 15.0}},
+            {"profile_id": "P-02", "name_mock": "ЦПС", "territory": {"area_km2": 3.0}},
+        ],
+        "field_map": {"territory.area_km2": "П-06"},
+    }
+    source = tmp_path / "registry.json"
+    source.write_text(json.dumps(registry, ensure_ascii=False), encoding="utf-8")
+
+    assert created.import_file(source)
+
+    profile = store.document.profile
+    assert profile.customer.display_name == "ПАО «Татнефть»"
+    assert profile.customer.customer_id == "CUST-TATNEFT-MOCK"
+    assert [item.display_name for item in profile.territories] == [
+        "Демо-территория",
+        "НПЗ",
+        "ЦПС",
+    ]
+    assert "добавлено" in created.status_text
+
+
+@pytest.mark.ui
+def test_wizard_import_transfers_customer(
+    qtbot: object,
+    project_document: ProjectDocument,
+    isolated_settings: ApplicationSettings,
+    monkeypatch: pytest.MonkeyPatch,
+    tmp_path: Path,
+) -> None:
+    """Мастер переносит заказчика реестра и добавляет его территории."""
+    from types import SimpleNamespace
+
+    from simorph.core.factory import build_profile
+    from simorph.core.models.profile import CustomerSection, ProfileSection, TerritorySection
+
+    store = DocumentStore(project_document.model_copy(update={"profile": build_profile()}))
+    created = ProfileEditor(store, isolated_settings)
+    qtbot.addWidget(created)  # type: ignore[attr-defined]
+
+    incoming = ProfileSection(
+        schema_version=CURRENT_VERSION,
+        customer=CustomerSection(display_name="ПАО «Татнефть»", customer_id="CUST-TATNEFT-MOCK"),
+        territories=[
+            TerritorySection(
+                territory_id="T-01",
+                display_name="НПЗ",
+                parameters=[{"id": "П-01", "value": "x", "class": "N"}],
+            )
+        ],
+    )
+
+    class _Wizard:
+        def __init__(self, **_kwargs: object) -> None:
+            self.section = incoming
+            self.source = SimpleNamespace(path=tmp_path / "registry.json", unknown=[])
+            self.customer_override = incoming.customer
+
+        def exec(self) -> int:
+            return int(QDialog.DialogCode.Accepted)
+
+    monkeypatch.setattr("simorph.ui.profile_editor.ImportWizard", _Wizard)
+
+    assert created.open_import_wizard()
+
+    profile = store.document.profile
+    assert profile.customer.display_name == "ПАО «Татнефть»"
+    assert profile.customer.customer_id == "CUST-TATNEFT-MOCK"
+    assert [item.territory_id for item in profile.territories] == ["T-01", "T-02"]
+    assert "заказчик: ПАО «Татнефть»" in created.status_text

@@ -249,11 +249,33 @@
   ],
   "profile": {
     "customer": {
-      "customer_id": null,
-      "display_name": "Заказчик",
-      "extra": {},
+      "customer_id": "CUST-TATNEFT-MOCK",
+      "display_name": "ПАО «Татнефть» — моковый реестр профилей объектов",
+      "extra": {
+        "array_matrix_ref": "Проработка.md, 3.3.3, массивы Д-01…Д-12",
+        "data_status": "mock",
+        "excludes": [
+          "почтовые адреса и адресные реквизиты",
+          "кадастровые номера и границы участков",
+          "точные географические координаты",
+          "персональные данные сотрудников",
+          "коммерческие и финансовые показатели деятельности",
+          "проектные и режимные параметры, отнесённые к охраняемым"
+        ],
+        "profile_model_ref": "Проработка.md, 3.3.2, параметры П-01…П-75",
+        "purpose": "исходный реестр для сборки конфигураций P_gen, P_sim, P_hw и планирования серий прогонов стенда",
+        "sector": [
+          "нефтедобыча",
+          "нефтепереработка",
+          "нефтехимия",
+          "производство технического углерода",
+          "шинное производство",
+          "энергетика",
+          "логистика нефтепродуктов"
+        ]
+      },
       "inn": null,
-      "region": null
+      "region": "Республика Татарстан"
     },
     "extra": {},
     "nda": false,
@@ -437,6 +459,2389 @@
         "source": null,
         "source_hash": null,
         "territory_id": "T-01"
+      },
+      {
+        "asset_type": "tire_plant",
+        "display_name": "Шинный завод: дискретное производство в закрытых корпусах",
+        "excluded": false,
+        "excluded_at": null,
+        "exclusion_reason": null,
+        "extra": {
+          "registry_arrays_enabled": [
+            "Д-01",
+            "Д-02",
+            "Д-03",
+            "Д-04",
+            "Д-05",
+            "Д-06",
+            "Д-10"
+          ],
+          "registry_completeness": {
+            "class_c": 13,
+            "class_e": 21,
+            "class_m": 14,
+            "class_n": 27,
+            "kappa": 0.45,
+            "kappa_plus": 0.64
+          },
+          "registry_profile_id": "TATN-P06",
+          "registry_prototype_hint": "крупный шинный завод с прессами, конвейерами и складами в капитальных корпусах",
+          "registry_sim_to_real_notes": [
+            "GNSS внутри корпусов недоступен: локализация по маркерам и лидару, требуется отдельная проверка",
+            "искусственное освещение и масляный туман дают блики, слабо воспроизводимые синтетикой"
+          ]
+        },
+        "parameters": [
+          {
+            "block": "A",
+            "class": "N",
+            "comment": null,
+            "extra": {},
+            "id": "П-01",
+            "projection": [],
+            "range": null,
+            "source": "Анкета",
+            "target": null,
+            "unit": null,
+            "value": "ООО «Объект»"
+          },
+          {
+            "block": "A",
+            "class": "N",
+            "comment": null,
+            "extra": {},
+            "id": "П-02",
+            "projection": [],
+            "range": null,
+            "source": "Анкета, ЕГРЮЛ",
+            "target": null,
+            "unit": null,
+            "value": "35.11"
+          },
+          {
+            "block": "A",
+            "class": "E",
+            "comment": null,
+            "extra": {},
+            "id": "П-03",
+            "projection": [
+              "equipment_class_weights",
+              "magistral_density_range"
+            ],
+            "range": null,
+            "source": "Анкета, обход",
+            "target": "P_sim",
+            "unit": null,
+            "value": "discrete"
+          },
+          {
+            "block": "A",
+            "class": "E",
+            "comment": null,
+            "extra": {},
+            "id": "П-04",
+            "projection": [
+              "sim_start_utc",
+              "sim_end_utc",
+              "sim_time_scale"
+            ],
+            "range": null,
+            "source": "Анкета",
+            "target": "P_sim",
+            "unit": null,
+            "value": "shift_3"
+          },
+          {
+            "block": "A",
+            "class": "M",
+            "comment": null,
+            "extra": {},
+            "id": "П-05",
+            "projection": [
+              "corporate_integration_enabled"
+            ],
+            "range": null,
+            "source": "Анкета, ИТ",
+            "target": "P_sim",
+            "unit": null,
+            "value": "MES, ERP, ТОиР, BIM корпоративный, система прослеживаемости"
+          },
+          {
+            "block": "B",
+            "class": "C",
+            "comment": "периметр 2.4 км",
+            "extra": {},
+            "id": "П-06",
+            "projection": [
+              "geo_polygon_points"
+            ],
+            "range": null,
+            "source": "Генплан",
+            "target": "P_gen",
+            "unit": "км²",
+            "value": 0.35
+          },
+          {
+            "block": "B",
+            "class": "C",
+            "comment": null,
+            "extra": {},
+            "id": "П-07",
+            "projection": [
+              "zone_partition_count",
+              "zone_rectangularness_range"
+            ],
+            "range": null,
+            "source": "Генплан",
+            "target": "P_gen",
+            "unit": null,
+            "value": "compact"
+          },
+          {
+            "block": "B",
+            "class": "C",
+            "comment": "рельеф: flat",
+            "extra": {},
+            "id": "П-08",
+            "projection": [
+              "terrain_elevation_range",
+              "terrain_seed"
+            ],
+            "range": [
+              0.0,
+              8.0
+            ],
+            "source": "Топосъёмка",
+            "target": "P_gen",
+            "unit": "м",
+            "value": null
+          },
+          {
+            "block": "B",
+            "class": "C",
+            "comment": null,
+            "extra": {},
+            "id": "П-09",
+            "projection": [
+              "water_bodies_count",
+              "water_body_shape_complexity"
+            ],
+            "range": null,
+            "source": "Генплан",
+            "target": "P_gen",
+            "unit": "шт.",
+            "value": 2.0
+          },
+          {
+            "block": "B",
+            "class": "C",
+            "comment": null,
+            "extra": {},
+            "id": "П-10",
+            "projection": [
+              "zone_partition_count",
+              "equipment_class_weights"
+            ],
+            "range": null,
+            "source": "Технолог",
+            "target": "P_gen",
+            "unit": null,
+            "value": "подготовительный корпус, сборочный корпус, вулканизационный корпус, склад готовой продукции, энергоблок, внутризаводская эстакада"
+          },
+          {
+            "block": "B",
+            "class": "C",
+            "comment": null,
+            "extra": {},
+            "id": "П-11",
+            "projection": [
+              "terrain_material_weights",
+              "zone_rectangularness_range"
+            ],
+            "range": null,
+            "source": "Обход",
+            "target": "P_gen",
+            "unit": null,
+            "value": "бетонный пол, асфальт на территории, металлические настилы"
+          },
+          {
+            "block": "B",
+            "class": "C",
+            "comment": null,
+            "extra": {},
+            "id": "П-12",
+            "projection": [
+              "magistral_density_range",
+              "pipeline_channels_count_range",
+              "cable_channels_count_range"
+            ],
+            "range": null,
+            "source": "Исполнительная съёмка",
+            "target": "P_gen",
+            "unit": "км",
+            "value": 1.2
+          },
+          {
+            "block": "B",
+            "class": "C",
+            "comment": "газоны по периметру",
+            "extra": {},
+            "id": "П-13",
+            "projection": [
+              "tree_density_range",
+              "tree_height_range",
+              "tree_pipeline_intersection_cases"
+            ],
+            "range": null,
+            "source": "Обход, дендроплан",
+            "target": "P_gen",
+            "unit": "шт./га",
+            "value": 60.0
+          },
+          {
+            "block": "B",
+            "class": "C",
+            "comment": "5 корпусов высотой до 18 м, внутренние пролёты 24 м",
+            "extra": {},
+            "id": "П-14",
+            "projection": [
+              "buildings_per_zone_range",
+              "building_floors_range",
+              "building_footprint_rectangularness"
+            ],
+            "range": null,
+            "source": "Техплан, BIM",
+            "target": "P_gen",
+            "unit": "шт.",
+            "value": 5.0
+          },
+          {
+            "block": "C",
+            "class": "C",
+            "comment": null,
+            "extra": {},
+            "id": "П-15",
+            "projection": [
+              "outdoor_equipment_count_range",
+              "indoor_equipment_count_range",
+              "asset_library_root"
+            ],
+            "range": null,
+            "source": "Реестр, BIM",
+            "target": "P_gen",
+            "unit": "шт.",
+            "value": 420.0
+          },
+          {
+            "block": "C",
+            "class": "C",
+            "comment": null,
+            "extra": {},
+            "id": "П-16",
+            "projection": [
+              "equipment_height_range",
+              "service_zone_margin_range"
+            ],
+            "range": [
+              1.0,
+              12.0
+            ],
+            "source": "BIM, паспорт",
+            "target": "P_gen",
+            "unit": "м",
+            "value": null
+          },
+          {
+            "block": "C",
+            "class": "M",
+            "comment": "категории 1–3, вулканизационные прессы — категория 1",
+            "extra": {},
+            "id": "П-17",
+            "projection": [],
+            "range": null,
+            "source": "Анкета, риск-анализ",
+            "target": null,
+            "unit": "кат.",
+            "value": 1.0
+          },
+          {
+            "block": "C",
+            "class": "E",
+            "comment": null,
+            "extra": {},
+            "id": "П-18",
+            "projection": [
+              "object_anomalies_count_range",
+              "technogenic_intensity_vector"
+            ],
+            "range": null,
+            "source": "Эксплуатация, НСИ",
+            "target": "P_sim",
+            "unit": null,
+            "value": "подтёк масла под прессом, перегрев подшипника конвейера, обрыв ленты конвейера, износ валка каландра, течь теплоносителя, загромождение проходов"
+          },
+          {
+            "block": "C",
+            "class": "C",
+            "comment": null,
+            "extra": {},
+            "id": "П-19",
+            "projection": [
+              "custom_assets_enabled",
+              "asset_library_root"
+            ],
+            "range": null,
+            "source": "BIM-стратегия",
+            "target": "P_gen",
+            "unit": null,
+            "value": "BIM корпоративный по корпусам, оборудование с тегами MES"
+          },
+          {
+            "block": "C",
+            "class": "C",
+            "comment": null,
+            "extra": {},
+            "id": "П-20",
+            "projection": [
+              "equipment_class_weights"
+            ],
+            "range": null,
+            "source": "Отрасль",
+            "target": "P_gen",
+            "unit": null,
+            "value": "press, conveyor, mixer, extruder, calender, boiler, compressor, pipe_rack_km"
+          },
+          {
+            "block": "C",
+            "class": "E",
+            "comment": null,
+            "extra": {},
+            "id": "П-21",
+            "projection": [
+              "technogenic_intensity_vector"
+            ],
+            "range": null,
+            "source": "Промбезопасность",
+            "target": "P_sim",
+            "unit": null,
+            "value": "зоны с теплоносителем, зоны движения транспорта, электрощитовые"
+          },
+          {
+            "block": "C",
+            "class": "E",
+            "comment": "быстрое изменение, подвижные части — прессы, конвейеры, каландры",
+            "extra": {},
+            "id": "П-22",
+            "projection": [
+              "fixed_step_size",
+              "object_anomalies_count_range"
+            ],
+            "range": null,
+            "source": "Технолог",
+            "target": "P_sim",
+            "unit": null,
+            "value": "moving"
+          },
+          {
+            "block": "D",
+            "class": "E",
+            "comment": null,
+            "extra": {},
+            "id": "П-23",
+            "projection": [
+              "object_anomalies_count_range"
+            ],
+            "range": null,
+            "source": "Анкета",
+            "target": "P_sim",
+            "unit": null,
+            "value": "коррозия, перегрев"
+          },
+          {
+            "block": "D",
+            "class": "E",
+            "comment": null,
+            "extra": {},
+            "id": "П-24",
+            "projection": [
+              "sim_start_utc"
+            ],
+            "range": null,
+            "source": "Регламент",
+            "target": "P_sim",
+            "unit": null,
+            "value": "фиксация момента и зоны"
+          },
+          {
+            "block": "D",
+            "class": "C",
+            "comment": null,
+            "extra": {},
+            "id": "П-25",
+            "projection": [
+              "custom_assets_enabled"
+            ],
+            "range": null,
+            "source": "Стройконтроль",
+            "target": "P_gen",
+            "unit": null,
+            "value": "соответствие эталону"
+          },
+          {
+            "block": "D",
+            "class": "E",
+            "comment": "обход каждые 12 ч",
+            "extra": {},
+            "id": "П-26",
+            "projection": [
+              "sim_time_scale",
+              "swarm_size"
+            ],
+            "range": null,
+            "source": "SLA",
+            "target": "P_sim",
+            "unit": "мин",
+            "value": 720.0
+          },
+          {
+            "block": "D",
+            "class": "M",
+            "comment": null,
+            "extra": {},
+            "id": "П-27",
+            "projection": [
+              "mission_approval_mode",
+              "backend_coordination_mode"
+            ],
+            "range": null,
+            "source": "Регламент",
+            "target": "P_sim",
+            "unit": null,
+            "value": "planned, reactive, manual"
+          },
+          {
+            "block": "D",
+            "class": "E",
+            "comment": null,
+            "extra": {},
+            "id": "П-28",
+            "projection": [
+              "TC-SEN-01",
+              "TC-SEN-02",
+              "TC-SEN-03"
+            ],
+            "range": null,
+            "source": "Анкета",
+            "target": "P_hw",
+            "unit": "см",
+            "value": 5.0
+          },
+          {
+            "block": "D",
+            "class": "E",
+            "comment": null,
+            "extra": {},
+            "id": "П-29",
+            "projection": [
+              "TC-SEN-01",
+              "TC-SEN-03"
+            ],
+            "range": null,
+            "source": "Методика контроля",
+            "target": "P_hw",
+            "unit": "мм/пикс",
+            "value": 0.5
+          },
+          {
+            "block": "D",
+            "class": "M",
+            "comment": null,
+            "extra": {},
+            "id": "П-30",
+            "projection": [
+              "report_template_id"
+            ],
+            "range": null,
+            "source": "Заказчик",
+            "target": "P_sim",
+            "unit": null,
+            "value": "акт, дефектная ведомость"
+          },
+          {
+            "block": "D",
+            "class": "M",
+            "comment": null,
+            "extra": {},
+            "id": "П-31",
+            "projection": [],
+            "range": null,
+            "source": "SLA",
+            "target": null,
+            "unit": "%",
+            "value": 10.0
+          },
+          {
+            "block": "E",
+            "class": "E",
+            "comment": null,
+            "extra": {},
+            "id": "П-32",
+            "projection": [
+              "technogenic_intensity_vector"
+            ],
+            "range": null,
+            "source": "НСИ, нормативы",
+            "target": "P_sim",
+            "unit": null,
+            "value": "температура плит пресса и подшипников, давление в гидросистеме"
+          },
+          {
+            "block": "E",
+            "class": "M",
+            "comment": null,
+            "extra": {},
+            "id": "П-33",
+            "projection": [],
+            "range": null,
+            "source": "Регламент",
+            "target": null,
+            "unit": null,
+            "value": "подтёк масла и перегрев — событие medium, обрыв ленты — high"
+          },
+          {
+            "block": "E",
+            "class": "M",
+            "comment": null,
+            "extra": {},
+            "id": "П-34",
+            "projection": [],
+            "range": null,
+            "source": "Регламент",
+            "target": null,
+            "unit": null,
+            "value": "остановка линии, вызов службы механика"
+          },
+          {
+            "block": "E",
+            "class": "N",
+            "comment": null,
+            "extra": {},
+            "id": "П-35",
+            "projection": [],
+            "range": null,
+            "source": "ИБ",
+            "target": null,
+            "unit": null,
+            "value": "RBAC"
+          },
+          {
+            "block": "E",
+            "class": "N",
+            "comment": null,
+            "extra": {},
+            "id": "П-36",
+            "projection": [],
+            "range": null,
+            "source": "152-ФЗ, ИБ",
+            "target": null,
+            "unit": null,
+            "value": "30 суток"
+          },
+          {
+            "block": "E",
+            "class": "M",
+            "comment": null,
+            "extra": {},
+            "id": "П-37",
+            "projection": [
+              "constraints_geofence",
+              "z_max"
+            ],
+            "range": null,
+            "source": "6.1–6.2",
+            "target": "P_sim",
+            "unit": null,
+            "value": "внутренние полёты вне применимости, наружные — по разрешению, z_max 50 м"
+          },
+          {
+            "block": "E",
+            "class": "N",
+            "comment": null,
+            "extra": {},
+            "id": "П-38",
+            "projection": [],
+            "range": null,
+            "source": "СанПиН",
+            "target": null,
+            "unit": null,
+            "value": "55 дБ"
+          },
+          {
+            "block": "E",
+            "class": "E",
+            "comment": null,
+            "extra": {},
+            "id": "П-39",
+            "projection": [
+              "anomaly_injection_profile"
+            ],
+            "range": null,
+            "source": "ПБ",
+            "target": "P_sim",
+            "unit": null,
+            "value": "ограждение зон движения, блокировки прессов"
+          },
+          {
+            "block": "E",
+            "class": "M",
+            "comment": null,
+            "extra": {},
+            "id": "П-40",
+            "projection": [
+              "packet_loss_range"
+            ],
+            "range": null,
+            "source": "Регламент",
+            "target": "P_sim",
+            "unit": null,
+            "value": "store-and-forward"
+          },
+          {
+            "block": "F",
+            "class": "C",
+            "comment": null,
+            "extra": {},
+            "id": "П-41",
+            "projection": [
+              "custom_assets_enabled"
+            ],
+            "range": null,
+            "source": "Анкета",
+            "target": "P_gen",
+            "unit": null,
+            "value": "corporate_bim"
+          },
+          {
+            "block": "F",
+            "class": "M",
+            "comment": null,
+            "extra": {},
+            "id": "П-42",
+            "projection": [],
+            "range": null,
+            "source": "ИТ",
+            "target": null,
+            "unit": null,
+            "value": "usage"
+          },
+          {
+            "block": "F",
+            "class": "M",
+            "comment": null,
+            "extra": {},
+            "id": "П-43",
+            "projection": [
+              "edo_endpoint"
+            ],
+            "range": null,
+            "source": "ИТ",
+            "target": "P_sim",
+            "unit": null,
+            "value": "ERP, MES, ТОиР"
+          },
+          {
+            "block": "F",
+            "class": "M",
+            "comment": null,
+            "extra": {},
+            "id": "П-44",
+            "projection": [
+              "industrial_protocol"
+            ],
+            "range": null,
+            "source": "ИТ",
+            "target": "P_sim",
+            "unit": null,
+            "value": "OPC-UA, PROFINET, MQTT"
+          },
+          {
+            "block": "F",
+            "class": "N",
+            "comment": null,
+            "extra": {},
+            "id": "П-45",
+            "projection": [],
+            "range": null,
+            "source": "Заказчик",
+            "target": null,
+            "unit": null,
+            "value": "BI-выгрузка"
+          },
+          {
+            "block": "F",
+            "class": "M",
+            "comment": null,
+            "extra": {},
+            "id": "П-46",
+            "projection": [
+              "custom_assets_enabled"
+            ],
+            "range": null,
+            "source": "ИБ",
+            "target": "P_sim",
+            "unit": null,
+            "value": false
+          },
+          {
+            "block": "F",
+            "class": "N",
+            "comment": null,
+            "extra": {},
+            "id": "П-47",
+            "projection": [],
+            "range": null,
+            "source": "ИТ",
+            "target": null,
+            "unit": "ТБ",
+            "value": 2.0
+          },
+          {
+            "block": "F",
+            "class": "N",
+            "comment": null,
+            "extra": {},
+            "id": "П-48",
+            "projection": [],
+            "range": null,
+            "source": "ИБ",
+            "target": null,
+            "unit": null,
+            "value": "SSO, аудит"
+          },
+          {
+            "block": "G",
+            "class": "E",
+            "comment": null,
+            "extra": {},
+            "id": "П-49",
+            "projection": [
+              "swarm_size",
+              "base_station_count",
+              "drone_model_type"
+            ],
+            "range": null,
+            "source": "Анкета",
+            "target": "P_sim",
+            "unit": null,
+            "value": "3 НРТК + 0 БВС + 2 станции"
+          },
+          {
+            "block": "G",
+            "class": "E",
+            "comment": null,
+            "extra": {},
+            "id": "П-50",
+            "projection": [
+              "TC-DYN-01",
+              "TC-DYN-02",
+              "TC-DYN-03",
+              "TC-DYN-04",
+              "TC-DYN-05",
+              "TC-DYN-06",
+              "TC-DYN-07",
+              "TC-DYN-08",
+              "TC-DYN-09"
+            ],
+            "range": null,
+            "source": "4.2",
+            "target": "P_hw",
+            "unit": null,
+            "value": "hybrid"
+          },
+          {
+            "block": "G",
+            "class": "E",
+            "comment": null,
+            "extra": {},
+            "id": "П-51",
+            "projection": [
+              "TC-SEN-01",
+              "TC-SEN-02",
+              "TC-SEN-03",
+              "TC-SEN-04",
+              "TC-SEN-05",
+              "TC-SEN-06",
+              "TC-SEN-07",
+              "TC-CMP-01",
+              "TC-CMP-02",
+              "TC-CMP-03",
+              "TC-CMP-04",
+              "TC-CMP-05",
+              "TC-CMP-06",
+              "TC-CMP-07",
+              "TC-CMP-08",
+              "TC-CMP-09"
+            ],
+            "range": null,
+            "source": "4.1",
+            "target": "P_hw",
+            "unit": null,
+            "value": "RGB 4K, тепловизор 384×288, лидар 2D"
+          },
+          {
+            "block": "G",
+            "class": "E",
+            "comment": null,
+            "extra": {},
+            "id": "П-52",
+            "projection": [
+              "TC-ENE-01",
+              "TC-ENE-02",
+              "TC-ENE-03",
+              "TC-ENE-04",
+              "TC-ENE-05"
+            ],
+            "range": null,
+            "source": "4.1",
+            "target": "P_hw",
+            "unit": "Вт·ч",
+            "value": 1200.0
+          },
+          {
+            "block": "G",
+            "class": "E",
+            "comment": "Wi-Fi 6",
+            "extra": {},
+            "id": "П-53",
+            "projection": [
+              "comm_link_profile",
+              "latency_range_ms",
+              "jitter_range_ms",
+              "packet_loss_range"
+            ],
+            "range": null,
+            "source": "Анкета",
+            "target": "P_sim",
+            "unit": null,
+            "value": "wifi6"
+          },
+          {
+            "block": "G",
+            "class": "C",
+            "comment": null,
+            "extra": {},
+            "id": "П-54",
+            "projection": [
+              "charging_station_count"
+            ],
+            "range": null,
+            "source": "Генплан",
+            "target": "P_gen",
+            "unit": "шт.",
+            "value": 2.0
+          },
+          {
+            "block": "G",
+            "class": "C",
+            "comment": null,
+            "extra": {},
+            "id": "П-55",
+            "projection": [
+              "comm_shadow_zones"
+            ],
+            "range": null,
+            "source": "Радиопланирование",
+            "target": "P_gen",
+            "unit": null,
+            "value": "металлические конструкции и этажерки, внутри корпусов требуется плотная сеть точек доступа"
+          },
+          {
+            "block": "G",
+            "class": "N",
+            "comment": null,
+            "extra": {},
+            "id": "П-56",
+            "projection": [],
+            "range": null,
+            "source": "Эксплуатация",
+            "target": null,
+            "unit": "шт.",
+            "value": 1.0
+          },
+          {
+            "block": "H",
+            "class": "E",
+            "comment": "закрытые помещения с регулируемым микроклиматом; температуры 18, 28 °C",
+            "extra": {},
+            "id": "П-57",
+            "projection": [
+              "temperature_range",
+              "humidity_range",
+              "precipitation_rate_range"
+            ],
+            "range": null,
+            "source": "Справочник",
+            "target": "P_sim",
+            "unit": null,
+            "value": "temperate"
+          },
+          {
+            "block": "H",
+            "class": "E",
+            "comment": "0, 0",
+            "extra": {},
+            "id": "П-58",
+            "projection": [
+              "wind_speed_range",
+              "wind_gust_model"
+            ],
+            "range": null,
+            "source": "Метеосводка",
+            "target": "P_sim",
+            "unit": "м/с",
+            "value": 0.0
+          },
+          {
+            "block": "H",
+            "class": "E",
+            "comment": "искусственное, неравномерное, локальные засветки",
+            "extra": {},
+            "id": "П-59",
+            "projection": [
+              "latitude",
+              "longitude",
+              "sun_moon_model"
+            ],
+            "range": null,
+            "source": "Геоданные",
+            "target": "P_sim",
+            "unit": "°",
+            "value": 55.0
+          },
+          {
+            "block": "H",
+            "class": "E",
+            "comment": "внутри отсутствует, снаружи снег и дождь",
+            "extra": {},
+            "id": "П-60",
+            "projection": [
+              "cloudiness_range",
+              "precipitation_rate_range"
+            ],
+            "range": null,
+            "source": "Метеосводка",
+            "target": "P_sim",
+            "unit": "%",
+            "value": 60.0
+          },
+          {
+            "block": "H",
+            "class": "E",
+            "comment": "пар от вулканизации, масляный туман, пыль от резиновой смеси",
+            "extra": {},
+            "id": "П-61",
+            "projection": [
+              "technogenic_disasters_count_range",
+              "technogenic_intensity_vector"
+            ],
+            "range": null,
+            "source": "Технолог",
+            "target": "P_sim",
+            "unit": null,
+            "value": "steam"
+          },
+          {
+            "block": "H",
+            "class": "E",
+            "comment": "влияет только на наружную часть и логистику",
+            "extra": {},
+            "id": "П-62",
+            "projection": [
+              "tree_height_range",
+              "terrain_elevation_range",
+              "temperature_range"
+            ],
+            "range": null,
+            "source": "Обход",
+            "target": "P_sim",
+            "unit": null,
+            "value": "heat"
+          },
+          {
+            "block": "H",
+            "class": "E",
+            "comment": "высокие помехи от приводов и прессов",
+            "extra": {},
+            "id": "П-63",
+            "projection": [
+              "packet_loss_range",
+              "jitter_range_ms"
+            ],
+            "range": null,
+            "source": "Радиопланирование",
+            "target": "P_sim",
+            "unit": null,
+            "value": "high"
+          },
+          {
+            "block": "I",
+            "class": "N",
+            "comment": "потери от простоя линии и брака партии",
+            "extra": {},
+            "id": "П-64",
+            "projection": [],
+            "range": null,
+            "source": "5.1–5.2",
+            "target": null,
+            "unit": "₽/год",
+            "value": 0.0
+          },
+          {
+            "block": "I",
+            "class": "N",
+            "comment": null,
+            "extra": {},
+            "id": "П-65",
+            "projection": [],
+            "range": null,
+            "source": "Анкета",
+            "target": null,
+            "unit": "₽",
+            "value": 0.0
+          },
+          {
+            "block": "I",
+            "class": "M",
+            "comment": null,
+            "extra": {},
+            "id": "П-66",
+            "projection": [
+              "T_max",
+              "Q_max",
+              "u_min"
+            ],
+            "range": null,
+            "source": "Договор",
+            "target": "P_sim",
+            "unit": null,
+            "value": "T_react 15 мин, полнота обхода прессов 2 раза в сутки"
+          },
+          {
+            "block": "I",
+            "class": "N",
+            "comment": null,
+            "extra": {},
+            "id": "П-67",
+            "projection": [],
+            "range": null,
+            "source": "Эксплуатация",
+            "target": null,
+            "unit": "ч",
+            "value": 500.0
+          },
+          {
+            "block": "I",
+            "class": "N",
+            "comment": null,
+            "extra": {},
+            "id": "П-68",
+            "projection": [],
+            "range": null,
+            "source": "Анкета",
+            "target": null,
+            "unit": "лет",
+            "value": 5.0
+          },
+          {
+            "block": "I",
+            "class": "E",
+            "comment": "рост парка при вводе новых линий",
+            "extra": {},
+            "id": "П-69",
+            "projection": [
+              "swarm_size"
+            ],
+            "range": null,
+            "source": "Анкета",
+            "target": "P_sim",
+            "unit": "%/год",
+            "value": 10.0
+          },
+          {
+            "block": "I",
+            "class": "N",
+            "comment": null,
+            "extra": {},
+            "id": "П-70",
+            "projection": [],
+            "range": null,
+            "source": "Договор",
+            "target": null,
+            "unit": null,
+            "value": "передача документации"
+          },
+          {
+            "block": "J",
+            "class": "N",
+            "comment": null,
+            "extra": {},
+            "id": "П-71",
+            "projection": [],
+            "range": null,
+            "source": "Анкета",
+            "target": null,
+            "unit": null,
+            "value": "служба главного механика, MES-служба, охрана труда"
+          },
+          {
+            "block": "J",
+            "class": "M",
+            "comment": null,
+            "extra": {},
+            "id": "П-72",
+            "projection": [
+              "comm_windows"
+            ],
+            "range": null,
+            "source": "Эксплуатация",
+            "target": "P_sim",
+            "unit": null,
+            "value": "между сменами и в технологические паузы"
+          },
+          {
+            "block": "J",
+            "class": "N",
+            "comment": "высокое: MES и BIM, электронные паспорта",
+            "extra": {},
+            "id": "П-73",
+            "projection": [],
+            "range": null,
+            "source": "Аудит данных",
+            "target": null,
+            "unit": null,
+            "value": "high"
+          },
+          {
+            "block": "J",
+            "class": "N",
+            "comment": null,
+            "extra": {},
+            "id": "П-74",
+            "projection": [],
+            "range": null,
+            "source": "Закупки",
+            "target": null,
+            "unit": null,
+            "value": "компактные отечественные платформы"
+          },
+          {
+            "block": "J",
+            "class": "N",
+            "comment": null,
+            "extra": {},
+            "id": "П-75",
+            "projection": [],
+            "range": null,
+            "source": "Договор",
+            "target": null,
+            "unit": "мес.",
+            "value": 12.0
+          }
+        ],
+        "source": "tatneft.json",
+        "source_hash": null,
+        "territory_id": "T-02"
+      },
+      {
+        "asset_type": "waste_water_facility",
+        "display_name": "Шламонакопитель и очистные сооружения: водные объекты и дамбы обвалования",
+        "excluded": false,
+        "excluded_at": null,
+        "exclusion_reason": null,
+        "extra": {
+          "registry_arrays_enabled": [
+            "Д-01",
+            "Д-04",
+            "Д-06",
+            "Д-09",
+            "Д-10",
+            "Д-11"
+          ],
+          "registry_completeness": {
+            "class_c": 13,
+            "class_e": 21,
+            "class_m": 13,
+            "class_n": 28,
+            "kappa": 0.45,
+            "kappa_plus": 0.63
+          },
+          "registry_profile_id": "TATN-P11",
+          "registry_prototype_hint": "каскад прудов-отстойников с дамбами, нефтеловушками и насосными станциями",
+          "registry_sim_to_real_notes": [
+            "водная поверхность с отражениями и рябью плохо воспроизводится, нужна проверка на реальной съёмке",
+            "птицы и тростник дают ложные детекции, массив Д-10 обязателен"
+          ]
+        },
+        "parameters": [
+          {
+            "block": "A",
+            "class": "N",
+            "comment": null,
+            "extra": {},
+            "id": "П-01",
+            "projection": [],
+            "range": null,
+            "source": "Анкета",
+            "target": null,
+            "unit": null,
+            "value": "ООО «Объект»"
+          },
+          {
+            "block": "A",
+            "class": "N",
+            "comment": null,
+            "extra": {},
+            "id": "П-02",
+            "projection": [],
+            "range": null,
+            "source": "Анкета, ЕГРЮЛ",
+            "target": null,
+            "unit": null,
+            "value": "35.11"
+          },
+          {
+            "block": "A",
+            "class": "E",
+            "comment": null,
+            "extra": {},
+            "id": "П-03",
+            "projection": [
+              "equipment_class_weights",
+              "magistral_density_range"
+            ],
+            "range": null,
+            "source": "Анкета, обход",
+            "target": "P_sim",
+            "unit": null,
+            "value": "environmental"
+          },
+          {
+            "block": "A",
+            "class": "E",
+            "comment": null,
+            "extra": {},
+            "id": "П-04",
+            "projection": [
+              "sim_start_utc",
+              "sim_end_utc",
+              "sim_time_scale"
+            ],
+            "range": null,
+            "source": "Анкета",
+            "target": "P_sim",
+            "unit": null,
+            "value": "continuous_24_7"
+          },
+          {
+            "block": "A",
+            "class": "M",
+            "comment": null,
+            "extra": {},
+            "id": "П-05",
+            "projection": [
+              "corporate_integration_enabled"
+            ],
+            "range": null,
+            "source": "Анкета, ИТ",
+            "target": "P_sim",
+            "unit": null,
+            "value": "телеметрия уровня, ТОиР, экологический мониторинг"
+          },
+          {
+            "block": "B",
+            "class": "C",
+            "comment": "периметр 12 км",
+            "extra": {},
+            "id": "П-06",
+            "projection": [
+              "geo_polygon_points"
+            ],
+            "range": null,
+            "source": "Генплан",
+            "target": "P_gen",
+            "unit": "км²",
+            "value": 3.5
+          },
+          {
+            "block": "B",
+            "class": "C",
+            "comment": null,
+            "extra": {},
+            "id": "П-07",
+            "projection": [
+              "zone_partition_count",
+              "zone_rectangularness_range"
+            ],
+            "range": null,
+            "source": "Генплан",
+            "target": "P_gen",
+            "unit": null,
+            "value": "multi"
+          },
+          {
+            "block": "B",
+            "class": "C",
+            "comment": "рельеф: flat",
+            "extra": {},
+            "id": "П-08",
+            "projection": [
+              "terrain_elevation_range",
+              "terrain_seed"
+            ],
+            "range": [
+              0.0,
+              8.0
+            ],
+            "source": "Топосъёмка",
+            "target": "P_gen",
+            "unit": "м",
+            "value": null
+          },
+          {
+            "block": "B",
+            "class": "C",
+            "comment": "4 пруда-отстойника, 12 км дамб обвалования, 1 сбросной канал",
+            "extra": {},
+            "id": "П-09",
+            "projection": [
+              "water_bodies_count",
+              "water_body_shape_complexity"
+            ],
+            "range": null,
+            "source": "Генплан",
+            "target": "P_gen",
+            "unit": "шт.",
+            "value": 17.0
+          },
+          {
+            "block": "B",
+            "class": "C",
+            "comment": null,
+            "extra": {},
+            "id": "П-10",
+            "projection": [
+              "zone_partition_count",
+              "equipment_class_weights"
+            ],
+            "range": null,
+            "source": "Технолог",
+            "target": "P_gen",
+            "unit": null,
+            "value": "каскад из 4 прудов, дамбы обвалования, нефтеловушки, насосная станция перекачки, площадка реагентного хозяйства, буферный пруд"
+          },
+          {
+            "block": "B",
+            "class": "C",
+            "comment": null,
+            "extra": {},
+            "id": "П-11",
+            "projection": [
+              "terrain_material_weights",
+              "zone_rectangularness_range"
+            ],
+            "range": null,
+            "source": "Обход",
+            "target": "P_gen",
+            "unit": null,
+            "value": "грунт, щебень по гребню дамб, гравий"
+          },
+          {
+            "block": "B",
+            "class": "C",
+            "comment": null,
+            "extra": {},
+            "id": "П-12",
+            "projection": [
+              "magistral_density_range",
+              "pipeline_channels_count_range",
+              "cable_channels_count_range"
+            ],
+            "range": null,
+            "source": "Исполнительная съёмка",
+            "target": "P_gen",
+            "unit": "км",
+            "value": 3.0
+          },
+          {
+            "block": "B",
+            "class": "C",
+            "comment": "тростник по берегам, луговая растительность, прилегающий лес",
+            "extra": {},
+            "id": "П-13",
+            "projection": [
+              "tree_density_range",
+              "tree_height_range",
+              "tree_pipeline_intersection_cases"
+            ],
+            "range": null,
+            "source": "Обход, дендроплан",
+            "target": "P_gen",
+            "unit": "шт./га",
+            "value": 60.0
+          },
+          {
+            "block": "B",
+            "class": "C",
+            "comment": "3 здания, 2 эстакады трубопроводов",
+            "extra": {},
+            "id": "П-14",
+            "projection": [
+              "buildings_per_zone_range",
+              "building_floors_range",
+              "building_footprint_rectangularness"
+            ],
+            "range": null,
+            "source": "Техплан, BIM",
+            "target": "P_gen",
+            "unit": "шт.",
+            "value": 3.0
+          },
+          {
+            "block": "C",
+            "class": "C",
+            "comment": null,
+            "extra": {},
+            "id": "П-15",
+            "projection": [
+              "outdoor_equipment_count_range",
+              "indoor_equipment_count_range",
+              "asset_library_root"
+            ],
+            "range": null,
+            "source": "Реестр, BIM",
+            "target": "P_gen",
+            "unit": "шт.",
+            "value": 60.0
+          },
+          {
+            "block": "C",
+            "class": "C",
+            "comment": null,
+            "extra": {},
+            "id": "П-16",
+            "projection": [
+              "equipment_height_range",
+              "service_zone_margin_range"
+            ],
+            "range": [
+              1.0,
+              12.0
+            ],
+            "source": "BIM, паспорт",
+            "target": "P_gen",
+            "unit": "м",
+            "value": null
+          },
+          {
+            "block": "C",
+            "class": "M",
+            "comment": "категории 1–2, дамбы — категория 1",
+            "extra": {},
+            "id": "П-17",
+            "projection": [],
+            "range": null,
+            "source": "Анкета, риск-анализ",
+            "target": null,
+            "unit": "кат.",
+            "value": 1.0
+          },
+          {
+            "block": "C",
+            "class": "E",
+            "comment": null,
+            "extra": {},
+            "id": "П-18",
+            "projection": [
+              "object_anomalies_count_range",
+              "technogenic_intensity_vector"
+            ],
+            "range": null,
+            "source": "Эксплуатация, НСИ",
+            "target": "P_sim",
+            "unit": null,
+            "value": "размыв и просадка дамбы, нефтяная плёнка на поверхности, перелив через гребень, зарастание и заиливание, норы животных в теле дамбы, повреждение откосов"
+          },
+          {
+            "block": "C",
+            "class": "C",
+            "comment": null,
+            "extra": {},
+            "id": "П-19",
+            "projection": [
+              "custom_assets_enabled",
+              "asset_library_root"
+            ],
+            "range": null,
+            "source": "BIM-стратегия",
+            "target": "P_gen",
+            "unit": null,
+            "value": "эталон — облако точек и съёмка прошлого года"
+          },
+          {
+            "block": "C",
+            "class": "C",
+            "comment": null,
+            "extra": {},
+            "id": "П-20",
+            "projection": [
+              "equipment_class_weights"
+            ],
+            "range": null,
+            "source": "Отрасль",
+            "target": "P_gen",
+            "unit": null,
+            "value": "pond, dam_section, oil_trap, pump_station, pipeline_km, transformer_kiosk"
+          },
+          {
+            "block": "C",
+            "class": "E",
+            "comment": null,
+            "extra": {},
+            "id": "П-21",
+            "projection": [
+              "technogenic_intensity_vector"
+            ],
+            "range": null,
+            "source": "Промбезопасность",
+            "target": "P_sim",
+            "unit": null,
+            "value": "водоохранные зоны, прилегающая ООПТ, зоны с ограничением полётов"
+          },
+          {
+            "block": "C",
+            "class": "E",
+            "comment": "медленное изменение, сезонные колебания уровня",
+            "extra": {},
+            "id": "П-22",
+            "projection": [
+              "fixed_step_size",
+              "object_anomalies_count_range"
+            ],
+            "range": null,
+            "source": "Технолог",
+            "target": "P_sim",
+            "unit": null,
+            "value": "slow"
+          },
+          {
+            "block": "D",
+            "class": "E",
+            "comment": null,
+            "extra": {},
+            "id": "П-23",
+            "projection": [
+              "object_anomalies_count_range"
+            ],
+            "range": null,
+            "source": "Анкета",
+            "target": "P_sim",
+            "unit": null,
+            "value": "коррозия, перегрев"
+          },
+          {
+            "block": "D",
+            "class": "E",
+            "comment": null,
+            "extra": {},
+            "id": "П-24",
+            "projection": [
+              "sim_start_utc"
+            ],
+            "range": null,
+            "source": "Регламент",
+            "target": "P_sim",
+            "unit": null,
+            "value": "фиксация момента и зоны"
+          },
+          {
+            "block": "D",
+            "class": "C",
+            "comment": null,
+            "extra": {},
+            "id": "П-25",
+            "projection": [
+              "custom_assets_enabled"
+            ],
+            "range": null,
+            "source": "Стройконтроль",
+            "target": "P_gen",
+            "unit": null,
+            "value": "соответствие эталону"
+          },
+          {
+            "block": "D",
+            "class": "E",
+            "comment": "обход каждые 24 ч",
+            "extra": {},
+            "id": "П-26",
+            "projection": [
+              "sim_time_scale",
+              "swarm_size"
+            ],
+            "range": null,
+            "source": "SLA",
+            "target": "P_sim",
+            "unit": "мин",
+            "value": 1440.0
+          },
+          {
+            "block": "D",
+            "class": "M",
+            "comment": null,
+            "extra": {},
+            "id": "П-27",
+            "projection": [
+              "mission_approval_mode",
+              "backend_coordination_mode"
+            ],
+            "range": null,
+            "source": "Регламент",
+            "target": "P_sim",
+            "unit": null,
+            "value": "planned, reactive, manual"
+          },
+          {
+            "block": "D",
+            "class": "E",
+            "comment": null,
+            "extra": {},
+            "id": "П-28",
+            "projection": [
+              "TC-SEN-01",
+              "TC-SEN-02",
+              "TC-SEN-03"
+            ],
+            "range": null,
+            "source": "Анкета",
+            "target": "P_hw",
+            "unit": "см",
+            "value": 30.0
+          },
+          {
+            "block": "D",
+            "class": "E",
+            "comment": null,
+            "extra": {},
+            "id": "П-29",
+            "projection": [
+              "TC-SEN-01",
+              "TC-SEN-03"
+            ],
+            "range": null,
+            "source": "Методика контроля",
+            "target": "P_hw",
+            "unit": "мм/пикс",
+            "value": 2.0
+          },
+          {
+            "block": "D",
+            "class": "M",
+            "comment": null,
+            "extra": {},
+            "id": "П-30",
+            "projection": [
+              "report_template_id"
+            ],
+            "range": null,
+            "source": "Заказчик",
+            "target": "P_sim",
+            "unit": null,
+            "value": "акт, дефектная ведомость"
+          },
+          {
+            "block": "D",
+            "class": "M",
+            "comment": null,
+            "extra": {},
+            "id": "П-31",
+            "projection": [],
+            "range": null,
+            "source": "SLA",
+            "target": null,
+            "unit": "%",
+            "value": 20.0
+          },
+          {
+            "block": "E",
+            "class": "E",
+            "comment": null,
+            "extra": {},
+            "id": "П-32",
+            "projection": [
+              "technogenic_intensity_vector"
+            ],
+            "range": null,
+            "source": "НСИ, нормативы",
+            "target": "P_sim",
+            "unit": null,
+            "value": "уровень в прудах, расход сброса, толщина плёнки"
+          },
+          {
+            "block": "E",
+            "class": "M",
+            "comment": null,
+            "extra": {},
+            "id": "П-33",
+            "projection": [],
+            "range": null,
+            "source": "Регламент",
+            "target": null,
+            "unit": null,
+            "value": "плёнка и размыв — событие medium, перелив — high"
+          },
+          {
+            "block": "E",
+            "class": "M",
+            "comment": null,
+            "extra": {},
+            "id": "П-34",
+            "projection": [],
+            "range": null,
+            "source": "Регламент",
+            "target": null,
+            "unit": null,
+            "value": "уведомление эколога и службы эксплуатации, аварийный сброс"
+          },
+          {
+            "block": "E",
+            "class": "N",
+            "comment": null,
+            "extra": {},
+            "id": "П-35",
+            "projection": [],
+            "range": null,
+            "source": "ИБ",
+            "target": null,
+            "unit": null,
+            "value": "RBAC"
+          },
+          {
+            "block": "E",
+            "class": "N",
+            "comment": null,
+            "extra": {},
+            "id": "П-36",
+            "projection": [],
+            "range": null,
+            "source": "152-ФЗ, ИБ",
+            "target": null,
+            "unit": null,
+            "value": "30 суток"
+          },
+          {
+            "block": "E",
+            "class": "M",
+            "comment": null,
+            "extra": {},
+            "id": "П-37",
+            "projection": [
+              "constraints_geofence",
+              "z_max"
+            ],
+            "range": null,
+            "source": "6.1–6.2",
+            "target": "P_sim",
+            "unit": null,
+            "value": "полёты согласуются с ограничениями ООПТ, z_max 100 м"
+          },
+          {
+            "block": "E",
+            "class": "N",
+            "comment": null,
+            "extra": {},
+            "id": "П-38",
+            "projection": [],
+            "range": null,
+            "source": "СанПиН",
+            "target": null,
+            "unit": null,
+            "value": "55 дБ"
+          },
+          {
+            "block": "E",
+            "class": "E",
+            "comment": null,
+            "extra": {},
+            "id": "П-39",
+            "projection": [
+              "anomaly_injection_profile"
+            ],
+            "range": null,
+            "source": "ПБ",
+            "target": "P_sim",
+            "unit": null,
+            "value": "работа на дамбах с учётом обрушения откосов"
+          },
+          {
+            "block": "E",
+            "class": "M",
+            "comment": null,
+            "extra": {},
+            "id": "П-40",
+            "projection": [
+              "packet_loss_range"
+            ],
+            "range": null,
+            "source": "Регламент",
+            "target": "P_sim",
+            "unit": null,
+            "value": "store-and-forward"
+          },
+          {
+            "block": "F",
+            "class": "C",
+            "comment": null,
+            "extra": {},
+            "id": "П-41",
+            "projection": [
+              "custom_assets_enabled"
+            ],
+            "range": null,
+            "source": "Анкета",
+            "target": "P_gen",
+            "unit": null,
+            "value": "model_from_observations"
+          },
+          {
+            "block": "F",
+            "class": "M",
+            "comment": null,
+            "extra": {},
+            "id": "П-42",
+            "projection": [],
+            "range": null,
+            "source": "ИТ",
+            "target": null,
+            "unit": null,
+            "value": "usage"
+          },
+          {
+            "block": "F",
+            "class": "M",
+            "comment": null,
+            "extra": {},
+            "id": "П-43",
+            "projection": [
+              "edo_endpoint"
+            ],
+            "range": null,
+            "source": "ИТ",
+            "target": "P_sim",
+            "unit": null,
+            "value": "ERP, ТОиР, экологический мониторинг"
+          },
+          {
+            "block": "F",
+            "class": "M",
+            "comment": null,
+            "extra": {},
+            "id": "П-44",
+            "projection": [
+              "industrial_protocol"
+            ],
+            "range": null,
+            "source": "ИТ",
+            "target": "P_sim",
+            "unit": null,
+            "value": "Modbus, MQTT"
+          },
+          {
+            "block": "F",
+            "class": "N",
+            "comment": null,
+            "extra": {},
+            "id": "П-45",
+            "projection": [],
+            "range": null,
+            "source": "Заказчик",
+            "target": null,
+            "unit": null,
+            "value": "BI-выгрузка"
+          },
+          {
+            "block": "F",
+            "class": "M",
+            "comment": null,
+            "extra": {},
+            "id": "П-46",
+            "projection": [
+              "custom_assets_enabled"
+            ],
+            "range": null,
+            "source": "ИБ",
+            "target": "P_sim",
+            "unit": null,
+            "value": false
+          },
+          {
+            "block": "F",
+            "class": "N",
+            "comment": null,
+            "extra": {},
+            "id": "П-47",
+            "projection": [],
+            "range": null,
+            "source": "ИТ",
+            "target": null,
+            "unit": "ТБ",
+            "value": 2.0
+          },
+          {
+            "block": "F",
+            "class": "N",
+            "comment": null,
+            "extra": {},
+            "id": "П-48",
+            "projection": [],
+            "range": null,
+            "source": "ИБ",
+            "target": null,
+            "unit": null,
+            "value": "SSO, аудит"
+          },
+          {
+            "block": "G",
+            "class": "E",
+            "comment": null,
+            "extra": {},
+            "id": "П-49",
+            "projection": [
+              "swarm_size",
+              "base_station_count",
+              "drone_model_type"
+            ],
+            "range": null,
+            "source": "Анкета",
+            "target": "P_sim",
+            "unit": null,
+            "value": "2 НРТК + 2 БВС + 1 станции"
+          },
+          {
+            "block": "G",
+            "class": "E",
+            "comment": null,
+            "extra": {},
+            "id": "П-50",
+            "projection": [
+              "TC-DYN-01",
+              "TC-DYN-02",
+              "TC-DYN-03",
+              "TC-DYN-04",
+              "TC-DYN-05",
+              "TC-DYN-06",
+              "TC-DYN-07",
+              "TC-DYN-08",
+              "TC-DYN-09"
+            ],
+            "range": null,
+            "source": "4.2",
+            "target": "P_hw",
+            "unit": null,
+            "value": "tracked"
+          },
+          {
+            "block": "G",
+            "class": "E",
+            "comment": null,
+            "extra": {},
+            "id": "П-51",
+            "projection": [
+              "TC-SEN-01",
+              "TC-SEN-02",
+              "TC-SEN-03",
+              "TC-SEN-04",
+              "TC-SEN-05",
+              "TC-SEN-06",
+              "TC-SEN-07",
+              "TC-CMP-01",
+              "TC-CMP-02",
+              "TC-CMP-03",
+              "TC-CMP-04",
+              "TC-CMP-05",
+              "TC-CMP-06",
+              "TC-CMP-07",
+              "TC-CMP-08",
+              "TC-CMP-09"
+            ],
+            "range": null,
+            "source": "4.1",
+            "target": "P_hw",
+            "unit": null,
+            "value": "RGB 4K, тепловизор 384×288, мультиспектральный модуль"
+          },
+          {
+            "block": "G",
+            "class": "E",
+            "comment": null,
+            "extra": {},
+            "id": "П-52",
+            "projection": [
+              "TC-ENE-01",
+              "TC-ENE-02",
+              "TC-ENE-03",
+              "TC-ENE-04",
+              "TC-ENE-05"
+            ],
+            "range": null,
+            "source": "4.1",
+            "target": "P_hw",
+            "unit": "Вт·ч",
+            "value": 2200.0
+          },
+          {
+            "block": "G",
+            "class": "E",
+            "comment": "LTE, LoRa",
+            "extra": {},
+            "id": "П-53",
+            "projection": [
+              "comm_link_profile",
+              "latency_range_ms",
+              "jitter_range_ms",
+              "packet_loss_range"
+            ],
+            "range": null,
+            "source": "Анкета",
+            "target": "P_sim",
+            "unit": null,
+            "value": "lte"
+          },
+          {
+            "block": "G",
+            "class": "C",
+            "comment": null,
+            "extra": {},
+            "id": "П-54",
+            "projection": [
+              "charging_station_count"
+            ],
+            "range": null,
+            "source": "Генплан",
+            "target": "P_gen",
+            "unit": "шт.",
+            "value": 1.0
+          },
+          {
+            "block": "G",
+            "class": "C",
+            "comment": null,
+            "extra": {},
+            "id": "П-55",
+            "projection": [
+              "comm_shadow_zones"
+            ],
+            "range": null,
+            "source": "Радиопланирование",
+            "target": "P_gen",
+            "unit": null,
+            "value": "понижения у прудов, лес по периметру"
+          },
+          {
+            "block": "G",
+            "class": "N",
+            "comment": null,
+            "extra": {},
+            "id": "П-56",
+            "projection": [],
+            "range": null,
+            "source": "Эксплуатация",
+            "target": null,
+            "unit": "шт.",
+            "value": 1.0
+          },
+          {
+            "block": "H",
+            "class": "E",
+            "comment": "умеренно континентальный; температуры -35, 38 °C",
+            "extra": {},
+            "id": "П-57",
+            "projection": [
+              "temperature_range",
+              "humidity_range",
+              "precipitation_rate_range"
+            ],
+            "range": null,
+            "source": "Справочник",
+            "target": "P_sim",
+            "unit": null,
+            "value": "continental"
+          },
+          {
+            "block": "H",
+            "class": "E",
+            "comment": "0, 18",
+            "extra": {},
+            "id": "П-58",
+            "projection": [
+              "wind_speed_range",
+              "wind_gust_model"
+            ],
+            "range": null,
+            "source": "Метеосводка",
+            "target": "P_sim",
+            "unit": "м/с",
+            "value": 18.0
+          },
+          {
+            "block": "H",
+            "class": "E",
+            "comment": "зеркальные отражения на воде, блики в утренние часы",
+            "extra": {},
+            "id": "П-59",
+            "projection": [
+              "latitude",
+              "longitude",
+              "sun_moon_model"
+            ],
+            "range": null,
+            "source": "Геоданные",
+            "target": "P_sim",
+            "unit": "°",
+            "value": 55.0
+          },
+          {
+            "block": "H",
+            "class": "E",
+            "comment": "дождь, снег, туман над водой",
+            "extra": {},
+            "id": "П-60",
+            "projection": [
+              "cloudiness_range",
+              "precipitation_rate_range"
+            ],
+            "range": null,
+            "source": "Метеосводка",
+            "target": "P_sim",
+            "unit": "%",
+            "value": 60.0
+          },
+          {
+            "block": "H",
+            "class": "E",
+            "comment": "испарения, птицы как ложные объекты",
+            "extra": {},
+            "id": "П-61",
+            "projection": [
+              "technogenic_disasters_count_range",
+              "technogenic_intensity_vector"
+            ],
+            "range": null,
+            "source": "Технолог",
+            "target": "P_sim",
+            "unit": null,
+            "value": "steam"
+          },
+          {
+            "block": "H",
+            "class": "E",
+            "comment": "паводок, ледостав, цветение воды летом",
+            "extra": {},
+            "id": "П-62",
+            "projection": [
+              "tree_height_range",
+              "terrain_elevation_range",
+              "temperature_range"
+            ],
+            "range": null,
+            "source": "Обход",
+            "target": "P_sim",
+            "unit": null,
+            "value": "heat"
+          },
+          {
+            "block": "H",
+            "class": "E",
+            "comment": "низкие помехи",
+            "extra": {},
+            "id": "П-63",
+            "projection": [
+              "packet_loss_range",
+              "jitter_range_ms"
+            ],
+            "range": null,
+            "source": "Радиопланирование",
+            "target": "P_sim",
+            "unit": null,
+            "value": "low"
+          },
+          {
+            "block": "I",
+            "class": "N",
+            "comment": "штраф за загрязнение и стоимость рекультивации",
+            "extra": {},
+            "id": "П-64",
+            "projection": [],
+            "range": null,
+            "source": "5.1–5.2",
+            "target": null,
+            "unit": "₽/год",
+            "value": 0.0
+          },
+          {
+            "block": "I",
+            "class": "N",
+            "comment": null,
+            "extra": {},
+            "id": "П-65",
+            "projection": [],
+            "range": null,
+            "source": "Анкета",
+            "target": null,
+            "unit": "₽",
+            "value": 0.0
+          },
+          {
+            "block": "I",
+            "class": "M",
+            "comment": null,
+            "extra": {},
+            "id": "П-66",
+            "projection": [
+              "T_max",
+              "Q_max",
+              "u_min"
+            ],
+            "range": null,
+            "source": "Договор",
+            "target": "P_sim",
+            "unit": null,
+            "value": "T_react 30 мин, обход дамб 1 раз в сутки"
+          },
+          {
+            "block": "I",
+            "class": "N",
+            "comment": null,
+            "extra": {},
+            "id": "П-67",
+            "projection": [],
+            "range": null,
+            "source": "Эксплуатация",
+            "target": null,
+            "unit": "ч",
+            "value": 500.0
+          },
+          {
+            "block": "I",
+            "class": "N",
+            "comment": null,
+            "extra": {},
+            "id": "П-68",
+            "projection": [],
+            "range": null,
+            "source": "Анкета",
+            "target": null,
+            "unit": "лет",
+            "value": 5.0
+          },
+          {
+            "block": "I",
+            "class": "E",
+            "comment": "без роста парка",
+            "extra": {},
+            "id": "П-69",
+            "projection": [
+              "swarm_size"
+            ],
+            "range": null,
+            "source": "Анкета",
+            "target": "P_sim",
+            "unit": "%/год",
+            "value": 10.0
+          },
+          {
+            "block": "I",
+            "class": "N",
+            "comment": null,
+            "extra": {},
+            "id": "П-70",
+            "projection": [],
+            "range": null,
+            "source": "Договор",
+            "target": null,
+            "unit": null,
+            "value": "передача документации"
+          },
+          {
+            "block": "J",
+            "class": "N",
+            "comment": null,
+            "extra": {},
+            "id": "П-71",
+            "projection": [],
+            "range": null,
+            "source": "Анкета",
+            "target": null,
+            "unit": null,
+            "value": "служба эксплуатации очистных, экология, гидротехническая служба"
+          },
+          {
+            "block": "J",
+            "class": "M",
+            "comment": null,
+            "extra": {},
+            "id": "П-72",
+            "projection": [
+              "comm_windows"
+            ],
+            "range": null,
+            "source": "Эксплуатация",
+            "target": "P_sim",
+            "unit": null,
+            "value": "светлое время, ограничения в период нереста и гнездования"
+          },
+          {
+            "block": "J",
+            "class": "N",
+            "comment": "среднее: часть данных по натурным обмерам",
+            "extra": {},
+            "id": "П-73",
+            "projection": [],
+            "range": null,
+            "source": "Аудит данных",
+            "target": null,
+            "unit": null,
+            "value": "medium"
+          },
+          {
+            "block": "J",
+            "class": "N",
+            "comment": null,
+            "extra": {},
+            "id": "П-74",
+            "projection": [],
+            "range": null,
+            "source": "Закупки",
+            "target": null,
+            "unit": null,
+            "value": "влагозащищённое исполнение"
+          },
+          {
+            "block": "J",
+            "class": "N",
+            "comment": null,
+            "extra": {},
+            "id": "П-75",
+            "projection": [],
+            "range": null,
+            "source": "Договор",
+            "target": null,
+            "unit": "мес.",
+            "value": 12.0
+          }
+        ],
+        "source": "tatneft.json",
+        "source_hash": null,
+        "territory_id": "T-03"
       }
     ]
   },
@@ -530,6 +2935,70 @@
             ]
           }
         ]
+      },
+      {
+        "buildings": [],
+        "equipment": [],
+        "layout_hash": "sha256:379dc16b0b6f97e69d1dd38006de0adc41a7d31a99d128dfceb88ba90291fdc5",
+        "lighting": {
+          "cloudiness": 0.0,
+          "sun_azimuth_deg": 135.0,
+          "sun_elevation_deg": 40.0
+        },
+        "scene_id": "S-02",
+        "status": "actual",
+        "terrain": {
+          "elevation_m": [
+            0.0,
+            12.0
+          ],
+          "mesh": null,
+          "size_m": [
+            2000.0,
+            2000.0
+          ]
+        },
+        "territory_id": "T-02",
+        "trees": [],
+        "water": [],
+        "wind": {
+          "direction_deg": 0.0,
+          "gust_model": "none",
+          "speed_mps": 0.0
+        },
+        "zones": []
+      },
+      {
+        "buildings": [],
+        "equipment": [],
+        "layout_hash": "sha256:24017d31ecd649c6192a58bc9c71e41eeb8dea007019af4df23bba09ead52a21",
+        "lighting": {
+          "cloudiness": 0.0,
+          "sun_azimuth_deg": 135.0,
+          "sun_elevation_deg": 40.0
+        },
+        "scene_id": "S-03",
+        "status": "actual",
+        "terrain": {
+          "elevation_m": [
+            0.0,
+            12.0
+          ],
+          "mesh": null,
+          "size_m": [
+            2000.0,
+            2000.0
+          ]
+        },
+        "territory_id": "T-03",
+        "trees": [],
+        "water": [],
+        "wind": {
+          "direction_deg": 0.0,
+          "gust_model": "none",
+          "speed_mps": 0.0
+        },
+        "zones": []
       }
     ],
     "schema_version": "1.1",

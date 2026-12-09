@@ -31,6 +31,7 @@ from simorph.core.issues import Issue, IssueCode, Severity
 
 __all__ = [
     "COLUMN_TITLES",
+    "COLUMN_WIDTHS",
     "COMPACT_COLUMNS",
     "ENTRY_ROLE",
     "ISSUE_ROLE",
@@ -53,6 +54,9 @@ COLUMN_TITLES: tuple[str, ...] = (
     "Правило",
     "Статус",
 )
+
+#: Стартовые ширины колонок: дальше границы тянутся пользователем.
+COLUMN_WIDTHS: tuple[int, ...] = (240, 190, 150, 170, 130, 140)
 
 #: Колонки, которые остаются в «Компактном» режиме.
 COMPACT_COLUMNS: tuple[int, ...] = (0, 5)

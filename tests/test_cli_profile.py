@@ -125,6 +125,49 @@ def test_export_writes_version_and_hash(tmp_path: Path, capfd: pytest.CaptureFix
 
 
 @pytest.mark.integration
+def test_export_tree_markdown(tmp_path: Path, capfd: pytest.CaptureFixture[str]) -> None:
+    output = tmp_path / "agroforce.md"
+
+    code = main(
+        ["profile", "export", str(AGROFORCE), "-o", str(output), "--format", "md", "--json"]
+    )
+    out, _ = capfd.readouterr()
+    payload = json.loads(out)
+
+    assert code == int(ExitCode.OK)
+    assert payload["format"] == "md"
+    assert payload["tree_format"] == "outline"
+    text = output.read_text(encoding="utf-8")
+    assert text.startswith("# Профиль: agroforce")
+    assert "`profile.territories.0`" in text
+    assert payload["nodes"] > 0
+
+
+@pytest.mark.integration
+def test_export_tree_markdown_table(tmp_path: Path) -> None:
+    output = tmp_path / "agroforce.md"
+
+    code = main(
+        [
+            "profile",
+            "export",
+            str(AGROFORCE),
+            "-o",
+            str(output),
+            "--format",
+            "md",
+            "--tree-format",
+            "table",
+        ]
+    )
+
+    assert code == int(ExitCode.OK)
+    text = output.read_text(encoding="utf-8")
+    assert "| Уровень | Путь | Ключ |" in text
+    assert "| profile.territories.0 |" in text
+
+
+@pytest.mark.integration
 def test_export_nda_profile_needs_protected_root(
     tmp_path: Path, capfd: pytest.CaptureFixture[str]
 ) -> None:

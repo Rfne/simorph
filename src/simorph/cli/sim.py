@@ -73,6 +73,11 @@ def build_sim_parser(subparsers: Any) -> None:
         help="записать прогон в журнал SQLite (путь к run.sqlite)",
     )
     run_parser.add_argument(
+        "--territory",
+        default=None,
+        help="территория, чей словарь ИМ записывается в журнал (по умолчанию первая)",
+    )
+    run_parser.add_argument(
         "--no-pace",
         action="store_true",
         help="не выдерживать плановый интервал (максимальная скорость)",
@@ -163,7 +168,7 @@ def _cmd_run(args: argparse.Namespace, *, as_json: bool, logger: logging.Logger)
             project_hash=compute_hash(document),
             exercise_id=exercise.exercise_id,
             app_version=__version__,
-            iml=read_iml_identity(args.path),
+            iml=read_iml_identity(args.path, args.territory),
         )
     if as_json:
         payload = report.to_dict()

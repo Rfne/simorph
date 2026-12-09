@@ -110,7 +110,17 @@ def test_snapshot_contains_all_keys(settings: ApplicationSettings) -> None:
         "recent",
         "search_history",
         "layout",
+        "territory_id",
     }
+
+
+@pytest.mark.unit
+def test_territory_id_roundtrip(settings: ApplicationSettings) -> None:
+    assert settings.territory_id is None
+    settings.territory_id = "T-02"
+    assert settings.territory_id == "T-02"
+    settings.territory_id = None
+    assert settings.territory_id is None
 
 
 @pytest.mark.unit

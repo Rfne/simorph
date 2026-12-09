@@ -234,6 +234,45 @@ def test_read_iml_identity_without_file_is_empty(tmp_path: Path) -> None:
     assert read_iml_identity(tmp_path / "project.json") == {}
 
 
+@pytest.mark.integration
+def test_read_iml_identity_follows_selected_territory(tmp_path: Path) -> None:
+    """Идентификаторы берутся по территории окна «Профиль», а не по первой."""
+    first = ImlTerritory(
+        territory_id="T-01",
+        entries=[ImlEntry(key="zone.count", rule="derived")],
+    )
+    second = ImlTerritory(
+        territory_id="T-02",
+        entries=[ImlEntry(key="weather.wind", rule="derived")],
+    )
+    save_definition(
+        ImlDocument(schema_version="1.0", iml_id="IML-T-01-7f3a", territories=[first, second]),
+        iml_path(tmp_path, "project"),
+    )
+    project = tmp_path / "project.json"
+
+    assert read_iml_identity(project)["territory_id"] == "T-01"
+    identity = read_iml_identity(project, "T-02")
+
+    loaded = load_definition(iml_path(tmp_path, "project"))
+    saved_first = loaded.definition("T-01")
+    saved_second = loaded.definition("T-02")
+    assert saved_first is not None
+    assert saved_second is not None
+
+    assert identity["territory_id"] == "T-02"
+    assert identity["iml_id"] == "IML-T-01-7f3a"
+    assert identity["iml_hash"] == definition_hash(saved_second)
+    assert identity["iml_hash"] != definition_hash(saved_first)
+
+
+@pytest.mark.integration
+def test_read_iml_identity_unknown_territory_is_empty(tmp_path: Path) -> None:
+    save_definition(document("zone.count"), iml_path(tmp_path, "project"))
+
+    assert read_iml_identity(tmp_path / "project.json", "T-99") == {}
+
+
 @pytest.mark.unit
 def test_definition_hash_follows_content() -> None:
     first = document("zone.count")

@@ -13,6 +13,7 @@ from typing import NoReturn
 from simorph.cli.agent import build_agent_parser, run_agent_command
 from simorph.cli.dashboard import build_dashboard_parser, run_dashboard_command
 from simorph.cli.exit_codes import ExitCode
+from simorph.cli.iml import build_iml_parser, run_iml_command
 from simorph.cli.mission import build_mission_parser, run_mission_command
 from simorph.cli.package import build_package_parser, run_package_command
 from simorph.cli.pipeline import build_pipeline_parser, run_pipeline_command
@@ -100,6 +101,7 @@ def build_parser() -> argparse.ArgumentParser:
 
     build_project_parser(subparsers)
     build_profile_parser(subparsers)
+    build_iml_parser(subparsers)
     build_world_parser(subparsers)
     build_agent_parser(subparsers)
     build_mission_parser(subparsers)
@@ -214,6 +216,8 @@ def main(argv: Sequence[str] | None = None) -> int:
             return run_project_command(args, as_json=as_json, logger=logger)
         if args.command == "profile":
             return run_profile_command(args, as_json=as_json, logger=logger)
+        if args.command == "iml":
+            return run_iml_command(args, as_json=as_json, logger=logger)
         if args.command == "world":
             return run_world_command(args, as_json=as_json, logger=logger)
         if args.command == "agent":

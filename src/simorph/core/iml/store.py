@@ -260,12 +260,12 @@ def check_nda_location(
     ]
 
 
-def definition_hash(definition: ImlDefinition | ImlTerritory) -> str:
-    """Хэш определения территории: тот же ``payload_hash``, что в окне ИМ.
+def definition_hash(definition: ImlDefinition | ImlDocument | ImlTerritory) -> str:
+    """Хэш определения: тот же ``payload_hash``, что в окне ИМ.
 
-    От содержимого зависит воспроизводимость: прогон ссылается на хэш, а не
-    на файл, поэтому правка словаря не переписывает прежние экземпляры
-    (FR-IML-06, TRD 16.10.6).
+    Принимает определение территории или файл модели целиком: хэш считается
+    от содержимого, поэтому правка словаря не переписывает прежние
+    экземпляры (FR-IML-06, TRD 16.10.6).
     """
     payload = definition.model_dump(by_alias=True, mode="json")
     return payload_hash(payload)

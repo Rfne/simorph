@@ -27,6 +27,7 @@ from PySide6.QtGui import QColor
 from PySide6.QtWidgets import (
     QAbstractItemView,
     QComboBox,
+    QDialog,
     QFileDialog,
     QHBoxLayout,
     QHeaderView,
@@ -43,8 +44,14 @@ from PySide6.QtWidgets import (
 )
 
 from simorph.core.errors import ProjectError, ProjectValidationError
+from simorph.core.factory import DEMO_CUSTOMER_ID
 from simorph.core.issues import Issue, Severity
-from simorph.core.models.profile import ProfileParameter, ProfileSection, TerritorySection
+from simorph.core.models.profile import (
+    CustomerSection,
+    ProfileParameter,
+    ProfileSection,
+    TerritorySection,
+)
 from simorph.core.profile import (
     BLOCK_TITLES,
     ConflictAction,
@@ -62,6 +69,8 @@ from simorph.core.profile import (
     exclude_territory,
     export_profile_payload,
     import_profile_payload,
+    is_registry_payload,
+    load_import_source_text,
     merge_profiles,
     parse_profile_json,
     project_profile,
@@ -70,10 +79,13 @@ from simorph.core.profile import (
     validate_profile_payload,
 )
 from simorph.core.profile.exporting import dump_profile_export
+from simorph.core.profile.import_source import ImportSource
 from simorph.core.profile.projection import project_territory
+from simorph.core.tree import build_profile_tree, leaf_paths, render_tree_markdown
 from simorph.core.world import ensure_scenes
 from simorph.settings import ApplicationSettings
 from simorph.ui.commands import DocumentStore
+from simorph.ui.import_wizard import ImportWizard
 from simorph.ui.json_editor import JsonEditor
 from simorph.ui.profile_import import ImportIssuesDialog
 
@@ -169,7 +181,10 @@ class ProfileEditor(QWidget):
 
         self._store.add_listener(self._on_document_changed)
         self.destroyed.connect(self._on_destroyed)
+        saved = settings.territory_id
         self.refresh()
+        if saved is not None:
+            self.select_territory(saved)
 
     # --- построение -----------------------------------------------------
 
@@ -287,6 +302,7 @@ class ProfileEditor(QWidget):
             self._suppress = False
         self._nda_badge.setVisible(self.section.nda)
         self._fill_territories()
+        self._remember_territory()
         self._rebuild_table()
         self.check_text()
 
@@ -333,11 +349,18 @@ class ProfileEditor(QWidget):
         if self._combo_suppress or index < 0:
             return
         self._territory_index = index
+        self._remember_territory()
         self._update_exclusion_button()
         self._rebuild_table()
         territory = self.territory
         if territory is not None:
             self._update_territory_preview(territory)
+
+    def _remember_territory(self) -> None:
+        """Запоминает выбор территории: он же задаёт словарь ИМ для журнала."""
+        territory = self.territory
+        if territory is not None:
+            self._settings.territory_id = territory.territory_id
 
     def select_territory(self, territory_id: str) -> bool:
         """Показывает территорию по идентификатору (TRD 16.6)."""
@@ -345,6 +368,7 @@ class ProfileEditor(QWidget):
             if item.territory_id != territory_id:
                 continue
             self._territory_index = index
+            self._remember_territory()
             self._fill_territories()
             self._rebuild_table()
             self._update_territory_preview(item)
@@ -635,17 +659,23 @@ class ProfileEditor(QWidget):
         QMessageBox.warning(self, "Слияние запрещено", str(error))
         self._set_error(str(error))
 
-    def _merge_import(self, incoming: ProfileSection) -> MergeResult | None:
+    def _merge_import(
+        self,
+        incoming: ProfileSection,
+        *,
+        base: ProfileSection | None = None,
+    ) -> MergeResult | None:
         """Сливает импортируемый профиль с открытым; ``None`` — отказ."""
+        current = base if base is not None else self.section
         try:
-            result = merge_profiles(self.section, incoming)
+            result = merge_profiles(current, incoming)
         except MergeConflictError as exc:
             resolutions = self._ask_conflict_resolutions(exc.conflicts)
             if resolutions is None:
                 self._restore_editor()
                 return None
             try:
-                result = merge_profiles(self.section, incoming, resolutions=resolutions)
+                result = merge_profiles(current, incoming, resolutions=resolutions)
             except MergeError as merge_exc:
                 self._show_merge_error(merge_exc)
                 self._restore_editor()
@@ -659,7 +689,7 @@ class ProfileEditor(QWidget):
                 self._restore_editor()
                 return None
             try:
-                result = merge_profiles(self.section, incoming, confirm_name_only=True)
+                result = merge_profiles(current, incoming, confirm_name_only=True)
             except MergeError as merge_exc:
                 self._show_merge_error(merge_exc)
                 self._restore_editor()
@@ -706,18 +736,15 @@ class ProfileEditor(QWidget):
     # --- файлы ----------------------------------------------------------
 
     def import_file(self, path: Path | None = None) -> bool:
-        """Читает профиль из файла и применяет его к проекту."""
+        """Импортирует профиль: без пути открывает мастер, с путём — сразу.
+
+        Мастер нужен человеку: он показывает заказчика, территории и задание
+        до записи в проект. Явный путь используется тестами и сценариями,
+        где выбор файла уже сделан.
+        """
+        if path is None:
+            return self.open_import_wizard()
         target = path
-        if target is None:
-            chosen = QFileDialog.getOpenFileName(
-                self,
-                "Импорт профиля",
-                str(self._settings.last_dir or Path.cwd()),
-                "Профиль (JSON);;JSON (*.json)",
-            )
-            if not chosen or not chosen[0]:
-                return False
-            target = Path(chosen[0])
         try:
             text = target.read_text(encoding="utf-8")
         except OSError as exc:
@@ -725,6 +752,10 @@ class ProfileEditor(QWidget):
             return False
 
         self._settings.last_dir = target.parent
+        if _is_registry_text(text):
+            # Реестр — не профиль: его территории собирает конвертер, а не
+            # редактор JSON, поэтому путь без мастера идёт через источник.
+            return self._import_registry(target, text)
         self._suppress = True
         self._editor.setPlainText(text)
         self._suppress = False
@@ -761,26 +792,107 @@ class ProfileEditor(QWidget):
         )
         return True
 
+    def open_import_wizard(self) -> bool:
+        """Открывает мастер импорта и применяет выбранные территории.
+
+        Заказчик переносится из файла, если это подтверждено в мастере:
+        имя компании общее для проекта, поэтому замена выполняется в базовом
+        профиле до слияния — иначе правило совпадения заказчиков не пустило
+        бы территории реестра в демо-проект.
+        """
+        wizard = ImportWizard(settings=self._settings, current=self.section, parent=self)
+        if wizard.exec() != int(QDialog.DialogCode.Accepted):
+            return False
+        section = wizard.section
+        source = wizard.source
+        if section is None or source is None:
+            return False
+        return self._apply_import_source(source, section=section, override=wizard.customer_override)
+
+    def _apply_import_source(
+        self,
+        source: ImportSource,
+        *,
+        section: ProfileSection,
+        override: CustomerSection | None = None,
+    ) -> bool:
+        """Записывает выбранные территории в проект одной командой undo."""
+        base = self.section
+        if override is not None:
+            base = base.model_copy(update={"customer": override})
+        unknown = list(source.unknown)
+        name = source.path.name
+        if base.territories:
+            merged = self._merge_import(section, base=base)
+            if merged is None:
+                return False
+            self._unknown = unknown
+            self.refresh()
+            text = self._merge_summary(name, merged)
+            if override is not None:
+                text += f"; заказчик: {override.display_name}"
+            self._status_label.setStyleSheet("")
+            self._status_label.setText(text)
+            return True
+        self._dirty = False
+        affected = [item.territory_id for item in section.territories]
+        self._apply_profile(section, affected=affected, text="импорт профиля")
+        self._unknown = unknown
+        self.refresh()
+        self._status_label.setStyleSheet("")
+        self._status_label.setText(
+            f"импортировано: {name}; территорий {len(section.territories)}"
+            f"; неизвестных полей {len(unknown)}"
+        )
+        return True
+
+    def _import_registry(self, target: Path, text: str) -> bool:
+        """Импортирует реестр заказчика без мастера: все профили реестра.
+
+        Заказчик переносится по тому же правилу, что и в мастере: в
+        демо-проекте и проекте без территорий — всегда, иначе слияние
+        отвергло бы территории реестра из-за другого имени заказчика.
+        """
+        try:
+            source = load_import_source_text(text, name=target.name, path=target)
+        except ProjectError as exc:
+            self._set_error(str(exc))
+            return False
+        current = self.section.customer
+        demo = current.customer_id == DEMO_CUSTOMER_ID or not self.section.territories
+        override = source.customer if demo else None
+        return self._apply_import_source(source, section=source.section, override=override)
+
     def _report_schema_issues(self, issues: list[SchemaIssue], text: str) -> None:
         """Показывает ошибки схемы; проект при этом не меняется."""
         errors = [item for item in issues if item.severity is Severity.ERROR]
         self._set_error("\n".join(f"{item.pointer}: {item.message}" for item in errors))
         ImportIssuesDialog(errors, editor=self._editor, text=text, parent=self).exec()
 
-    def export_file(self, path: Path | None = None) -> bool:
-        """Пишет профиль с версией и хэшем, соблюдая изоляцию NDA."""
+    def export_file(self, path: Path | None = None, *, fmt: str = "json") -> bool:
+        """Пишет профиль с версией и хэшем либо выгружает дерево в Markdown.
+
+        ``fmt="json"`` — экспорт профиля (как раньше), ``fmt="md"`` —
+        выгрузка дерева тем же обходом, что у экрана (16.5.3). Изоляция NDA
+        действует для обоих форматов: путь проверяется до записи.
+        """
         target = path
         if target is None:
-            suggested = (self._settings.last_dir or Path.cwd()) / "profile.json"
-            chosen = QFileDialog.getSaveFileName(
+            suggested_dir = self._settings.last_dir or Path.cwd()
+            suggested = suggested_dir / ("profile.md" if fmt == "md" else "profile.json")
+            chosen, selected = QFileDialog.getSaveFileName(
                 self,
                 "Экспорт профиля",
                 str(suggested),
-                "Профиль (JSON);;JSON (*.json)",
+                "Профиль (JSON);;Дерево (Markdown);;JSON (*.json);;Markdown (*.md)",
             )
-            if not chosen or not chosen[0]:
+            if not chosen:
                 return False
-            target = Path(chosen[0])
+            target = Path(chosen)
+            if "Markdown" in selected or target.suffix.lower() == ".md":
+                fmt = "md"
+        if fmt == "md":
+            return self._export_tree(target)
         try:
             payload = export_profile_payload(self.section, destination=target)
         except NdaViolation as exc:
@@ -792,6 +904,25 @@ class ProfileEditor(QWidget):
         self._settings.last_dir = target.parent
         self._status_label.setStyleSheet("")
         self._status_label.setText(f"экспортировано: {target} · {payload['hash']}")
+        return True
+
+    def _export_tree(self, target: Path) -> bool:
+        """Выгрузка дерева профиля в Markdown с проверкой NDA-каталога."""
+        try:
+            payload = export_profile_payload(self.section, destination=target)
+        except NdaViolation as exc:
+            QMessageBox.warning(self, "Экспорт запрещён", str(exc))
+            self._set_error(str(exc), blocking=False)
+            return False
+        tree = build_profile_tree(self.section, self._store.document.world)
+        text = render_tree_markdown(tree, title=f"Профиль: {self._store.document.name}")
+        target.parent.mkdir(parents=True, exist_ok=True)
+        target.write_text(text, encoding="utf-8", newline="\n")
+        self._settings.last_dir = target.parent
+        self._status_label.setStyleSheet("")
+        self._status_label.setText(
+            f"выгружено дерево: {target} · листьев {len(leaf_paths(tree))} · {payload['hash']}"
+        )
         return True
 
 
@@ -822,6 +953,15 @@ def _value_text(parameter: ProfileParameter) -> str:
     if parameter.range is not None:
         return f"{parameter.range[0]}…{parameter.range[1]}"
     return str(parameter.value)
+
+
+def _is_registry_text(text: str) -> bool:
+    """Текст файла — реестр заказчика, а не профиль Симурфа."""
+    try:
+        payload = parse_profile_json(text)
+    except ProjectError:
+        return False
+    return is_registry_payload(payload)
 
 
 def _describe_issues(issues: list[Issue]) -> str:

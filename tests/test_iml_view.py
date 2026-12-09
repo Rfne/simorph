@@ -14,6 +14,7 @@ from pathlib import Path
 
 import pytest
 from PySide6.QtGui import QShortcut
+from PySide6.QtWidgets import QHeaderView
 
 from simorph.core.iml import (
     ImlDocument,
@@ -37,7 +38,7 @@ from simorph.core.schema_version import CURRENT_VERSION
 from simorph.core.world.status import scene_status
 from simorph.settings import ApplicationSettings
 from simorph.ui.commands import DocumentStore
-from simorph.ui.iml_model import EntryStatus, ImlKeyModel
+from simorph.ui.iml_model import COLUMN_TITLES, COLUMN_WIDTHS, EntryStatus, ImlKeyModel
 from simorph.ui.iml_store import ImlDocumentStore
 from simorph.ui.iml_view import ImlView
 from simorph.ui.json_tree import TreeDensity
@@ -204,6 +205,16 @@ def test_table_shows_all_keys_with_status(view: ImlView) -> None:
     assert statuses[WORLD_KEY] is EntryStatus.MATCHED
     assert statuses[MANUAL_KEY] is EntryStatus.UNMATCHED
     assert view.model.counts()[EntryStatus.MATCHED] >= 1
+
+
+@pytest.mark.ui
+def test_key_table_columns_are_resizable(view: ImlView) -> None:
+    header = view.table.header()
+
+    assert header.sectionsMovable()
+    for column in range(len(COLUMN_TITLES)):
+        assert header.sectionResizeMode(column) is QHeaderView.ResizeMode.Interactive
+        assert header.sectionSize(column) == COLUMN_WIDTHS[column]
 
 
 @pytest.mark.ui
@@ -449,6 +460,105 @@ def test_rebuild_keeps_scene_actual_and_changes_layout(
 
     layout = build_layout_with_iml(stored.world, stored.profile, definition, territory_id="T-01")
     assert len(layout.by_category("water")) == 2
+
+
+# --- G20-01…G20-04: экспорт определения из окна ---------------------------
+
+
+@pytest.mark.ui
+def test_export_writes_markdown(
+    window: MainWindow,
+    document: ProjectDocument,
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    target = tmp_path / "project.json"
+    save_project(document, target, make_backup=False)
+    assert window.open_project(target, confirm=False)
+    assert window.open_iml("T-01") >= 0
+    out = tmp_path / "project.iml.md"
+    monkeypatch.setattr(
+        "simorph.ui.main_window.QFileDialog.getSaveFileName",
+        lambda *_args, **_kwargs: (str(out), "Markdown (*.md)"),
+    )
+
+    window._export_iml("T-01")
+
+    assert out.exists()
+    text = out.read_text(encoding="utf-8")
+    assert "| Ключ |" in text
+    assert WORLD_KEY in text
+    assert "## Сводка" in text
+    assert "экспортировано: project.iml.md" in window.status_text
+
+
+@pytest.mark.ui
+def test_export_model_writes_every_territory(
+    window: MainWindow,
+    document: ProjectDocument,
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    target = tmp_path / "project.json"
+    save_project(document, target, make_backup=False)
+    assert window.open_project(target, confirm=False)
+    assert window.open_iml("T-01") >= 0
+    out = tmp_path / "model.iml.md"
+    monkeypatch.setattr(
+        "simorph.ui.main_window.QFileDialog.getSaveFileName",
+        lambda *_args, **_kwargs: (str(out), "Markdown (*.md)"),
+    )
+
+    window._export_iml_model()
+
+    assert out.exists()
+    text = out.read_text(encoding="utf-8")
+    assert text.startswith("# Имитационная модель")
+    assert "## Территория T-01" in text
+    assert "## Территория T-02" in text
+    assert "## Сводка по модели" in text
+    assert WORLD_KEY in text
+    assert "экспортировано: model.iml.md" in window.status_text
+
+
+@pytest.mark.ui
+def test_export_model_request_has_its_own_button(view: ImlView) -> None:
+    calls: list[bool] = []
+    view.export_model_requested.connect(lambda: calls.append(True))
+
+    view.request_export_model()
+
+    assert calls == [True]
+    assert view._export_model_button.text() == "Экспорт всей ИМ…"
+
+
+@pytest.mark.ui
+def test_export_nda_definition_is_refused_outside_root(
+    window: MainWindow,
+    document: ProjectDocument,
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    nda = document.model_copy(update={"profile": document.profile.model_copy(update={"nda": True})})
+    target = tmp_path / "project.json"
+    save_project(nda, target, make_backup=False)
+    assert window.open_project(target, confirm=False)
+    assert window.open_iml("T-01") >= 0
+    out = tmp_path / "leak.md"
+    monkeypatch.setattr(
+        "simorph.ui.main_window.QFileDialog.getSaveFileName",
+        lambda *_args, **_kwargs: (str(out), "Markdown (*.md)"),
+    )
+    shown: list[str] = []
+    monkeypatch.setattr(
+        "simorph.ui.main_window.QMessageBox.warning",
+        lambda _parent, _title, text: shown.append(text),
+    )
+
+    window._export_iml("T-01")
+
+    assert shown
+    assert not out.exists()
 
 
 # --- G19-05: открытие из раздела и меню территории ------------------------

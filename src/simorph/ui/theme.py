@@ -32,6 +32,17 @@ _MUTED: Final = {DARK: "#8f949c", LIGHT: "#5c6370"}
 _ACCENT: Final = {DARK: "#4c9aff", LIGHT: "#0b66c3"}
 _BUTTON: Final = {DARK: "#33363b", LIGHT: "#e7e9ee"}
 
+#: Текст выключенного элемента: контрастнее ``_MUTED``, иначе подпись
+#: нечитаема на фоне кнопки (жалоба на блёклые сочетания в тёмной теме).
+_DISABLED_TEXT: Final = {DARK: "#b3b9c2", LIGHT: "#5f6672"}
+
+#: Фон и рамка кнопок: свои значения, чтобы QSS не зависел от системного стиля.
+_BUTTON_HOVER: Final = {DARK: "#3d4147", LIGHT: "#dde1e8"}
+_BUTTON_PRESSED: Final = {DARK: "#2a2c31", LIGHT: "#d0d5dd"}
+_BUTTON_DISABLED: Final = {DARK: "#2c2e32", LIGHT: "#eceef2"}
+_BORDER: Final = {DARK: "#3f434a", LIGHT: "#c8cdd6"}
+_BORDER_DISABLED: Final = {DARK: "#34373c", LIGHT: "#d8dce3"}
+
 
 def resolve_theme(theme: str, *, system_dark: bool = True) -> str:
     """Приводит имя темы к конкретной: ``dark`` или ``light``."""
@@ -66,13 +77,18 @@ def build_palette(theme: str) -> QPalette:
     palette.setColor(QPalette.ColorRole.Highlight, QColor(_ACCENT[name]))
     palette.setColor(QPalette.ColorRole.HighlightedText, QColor("#ffffff"))
     disabled = QPalette.ColorGroup.Disabled
-    palette.setColor(disabled, QPalette.ColorRole.Text, QColor(_MUTED[name]))
-    palette.setColor(disabled, QPalette.ColorRole.WindowText, QColor(_MUTED[name]))
+    palette.setColor(disabled, QPalette.ColorRole.Text, QColor(_DISABLED_TEXT[name]))
+    palette.setColor(disabled, QPalette.ColorRole.WindowText, QColor(_DISABLED_TEXT[name]))
+    palette.setColor(disabled, QPalette.ColorRole.ButtonText, QColor(_DISABLED_TEXT[name]))
     return palette
 
 
 def stylesheet(theme: str) -> str:
-    """Небольшой QSS: рамки панелей и заголовки дерева."""
+    """QSS: рамки панелей, заголовки и кнопки с явным контрастом.
+
+    Кнопки описаны целиком: без правил QSS подпись выключенной кнопки
+    рисуется системным стилем и сливается с фоном (особенно в тёмной теме).
+    """
     name = resolve_theme(theme)
     border = _ALTERNATE[name]
     muted = _MUTED[name]
@@ -82,6 +98,14 @@ def stylesheet(theme: str) -> str:
         f"QHeaderView::section {{ padding: 4px 6px; border: none;"
         f" border-bottom: 1px solid {border}; }}"
         f"QTabWidget::pane {{ border: 1px solid {border}; }}"
+        f"QPushButton {{ padding: 5px 12px; border-radius: 4px;"
+        f" border: 1px solid {_BORDER[name]}; background-color: {_BUTTON[name]};"
+        f" color: {_TEXT[name]}; }}"
+        f"QPushButton:hover {{ background-color: {_BUTTON_HOVER[name]}; }}"
+        f"QPushButton:pressed {{ background-color: {_BUTTON_PRESSED[name]}; }}"
+        f"QPushButton:focus {{ border-color: {_ACCENT[name]}; }}"
+        f"QPushButton:disabled {{ background-color: {_BUTTON_DISABLED[name]};"
+        f" border-color: {_BORDER_DISABLED[name]}; color: {_DISABLED_TEXT[name]}; }}"
     )
 
 

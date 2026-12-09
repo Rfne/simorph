@@ -9,6 +9,16 @@ sidecar-документ рядом с проектом, поэтому прав
 from __future__ import annotations
 
 from simorph.core.iml.bootstrap import BootstrapResult, bootstrap_definition, normalize_key
+from simorph.core.iml.export import (
+    IML_COLUMNS,
+    IML_FORMATS,
+    ImlFormat,
+    check_export_location,
+    definition_summary,
+    export_name,
+    render_definition_markdown,
+    render_model_markdown,
+)
 from simorph.core.iml.mapping import (
     apply_definition,
     build_layout_with_iml,
@@ -62,6 +72,8 @@ from simorph.core.iml.store import (
 
 __all__ = [
     "AUTO_NOTE",
+    "IML_COLUMNS",
+    "IML_FORMATS",
     "IML_SCHEMA_FILE",
     "IML_SCHEMA_ID",
     "IML_SCHEMA_VERSION",
@@ -75,6 +87,7 @@ __all__ = [
     "ImlDocument",
     "ImlDynamics",
     "ImlEntry",
+    "ImlFormat",
     "ImlPayload",
     "ImlProfileLink",
     "ImlRule",
@@ -88,11 +101,14 @@ __all__ = [
     "build_iml_schema",
     "build_layout_with_iml",
     "check_definition",
+    "check_export_location",
     "check_nda_location",
     "definition_hash",
     "definition_issues",
     "definition_of",
+    "definition_summary",
     "dump_definition",
+    "export_name",
     "iml_id_for",
     "iml_path",
     "iml_schema_path",
@@ -102,6 +118,8 @@ __all__ = [
     "normalize_key",
     "parse_iml_payload",
     "read_iml_identity",
+    "render_definition_markdown",
+    "render_model_markdown",
     "save_definition",
     "scene_hash_with_iml",
     "transform_value",

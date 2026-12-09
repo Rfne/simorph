@@ -40,9 +40,14 @@ from simorph.core.errors import (
 from simorph.core.factory import new_project
 from simorph.core.iml import (
     ImlDefinition,
+    check_definition,
+    check_export_location,
     definition_of,
+    export_name,
     iml_path,
     load_definition,
+    render_definition_markdown,
+    render_model_markdown,
 )
 from simorph.core.issues import Issue
 from simorph.core.models.project import ProjectDocument
@@ -858,8 +863,94 @@ class MainWindow(QMainWindow):
         return True
 
     def _export_iml(self, territory_id: str) -> None:
-        """Экспорт словаря в Markdown появится на этапе 20."""
-        self._status_label.setText(f"экспорт словаря территории {territory_id} в Markdown: этап 20")
+        """Экспорт определения территории в Markdown (T20-01, T20-04).
+
+        Экспортируется определение, а не экземпляр: таблица ключей, шапка
+        с хэшами и сводка. Для NDA-проекта файл пишется только в защищённый
+        каталог (``SIMORPH_NDA_ROOTS``), иначе экспорт отменяется.
+        """
+        view = self.iml_view
+        definition = view.definition(territory_id) if view is not None else None
+        if definition is None:
+            self._status_label.setText(f"нет словаря территории {territory_id}")
+            return
+        document = self._store.document
+        issues = view.issues if view is not None else []
+        text = render_definition_markdown(
+            definition,
+            project_name=document.name,
+            seed=document.world.seed,
+            issues=issues,
+        )
+        self._write_iml_export(text, fallback_name=f"{definition.territory_id}.iml.md")
+
+    def _export_iml_model(self) -> None:
+        """Экспорт всей модели в Markdown: все территории и все их ключи.
+
+        В отличие от экспорта территории выгружается весь документ
+        ``<имя>.iml.json``: каждая территория отдельным разделом со своими
+        ключами и сводкой, плюс общая сводка по модели.
+        """
+        view = self.iml_view
+        model = view.document if view is not None else None
+        if model is None or not model.territories:
+            self._status_label.setText("словарь пуст: нечего экспортировать")
+            return
+        document = self._store.document
+        issues = [
+            item
+            for territory in model.territories
+            for item in check_definition(
+                territory,
+                profile=document.profile,
+                world=document.world,
+            )
+        ]
+        text = render_model_markdown(
+            model,
+            project_name=document.name,
+            seed=document.world.seed,
+            issues=issues,
+        )
+        self._write_iml_export(text, fallback_name=f"{model.iml_id}.iml.md")
+
+    def _write_iml_export(self, text: str, *, fallback_name: str) -> None:
+        """Общий шаг экспорта ИМ: диалог, проверка NDA и запись файла."""
+        base = self._session.path
+        suggested = (
+            base.with_name(export_name(base, fmt="table"))
+            if base is not None
+            else (self._settings.last_dir or Path.cwd()) / fallback_name
+        )
+        chosen = QFileDialog.getSaveFileName(
+            self,
+            "Экспорт определения ИМ",
+            str(suggested),
+            "Markdown (*.md);;Все файлы (*)",
+        )
+        if not chosen or not chosen[0]:
+            return
+        target = Path(chosen[0])
+        violations = check_export_location(
+            nda=self._store.document.profile.nda,
+            destination=target,
+        )
+        if violations:
+            QMessageBox.warning(self, "Экспорт запрещён", "\n".join(i.message for i in violations))
+            self._status_label.setText(violations[0].message)
+            return
+        try:
+            target.parent.mkdir(parents=True, exist_ok=True)
+            target.write_text(text, encoding="utf-8", newline="\n")
+        except OSError as exc:
+            QMessageBox.critical(self, "Не удалось записать файл", str(exc))
+            self._status_label.setText(str(exc))
+            return
+        self._settings.last_dir = target.parent
+        self._status_label.setText(f"определение выгружено: {target.name}")
+        view = self.iml_view
+        if view is not None:
+            view.set_status_text(f"экспортировано: {target.name}")
 
     def toggle_territory(self, territory_id: str) -> bool:
         """Исключает территорию или возвращает её в проект (TRD 16.3.3)."""
@@ -989,6 +1080,7 @@ class MainWindow(QMainWindow):
         view.scene_requested.connect(lambda tid: self.open_scene(territory_id=tid))
         view.rebuild_requested.connect(self._rebuild_iml_world)
         view.export_requested.connect(self._export_iml)
+        view.export_model_requested.connect(self._export_iml_model)
         view.status_message.connect(self._status_label.setText)
         view.set_read_only(self._session.read_only)
         self._section_editors[IML_KEY] = view

@@ -199,6 +199,5002 @@
       "rules": [],
       "source_profile_hash": "sha256:d84e24dd94450ac0a7bc0bed14943987c892f4dfaba28ae595a70ba181b5a3e7",
       "territory_id": "T-01"
+    },
+    {
+      "entries": [
+        {
+          "dynamics": null,
+          "editable": true,
+          "key": "anomaly_injection_profile",
+          "note": "автоматически",
+          "profile": {
+            "class": "E",
+            "parameter_id": "П-39",
+            "projection": "anomaly_injection_profile"
+          },
+          "rule": "derived",
+          "transform": {
+            "op": "identity",
+            "params": {}
+          },
+          "world": {
+            "asset": null,
+            "category": null,
+            "object_id": null
+          }
+        },
+        {
+          "dynamics": null,
+          "editable": true,
+          "key": "asset_library_root",
+          "note": "автоматически",
+          "profile": {
+            "class": "C",
+            "parameter_id": "П-19",
+            "projection": "asset_library_root"
+          },
+          "rule": "derived",
+          "transform": {
+            "op": "identity",
+            "params": {}
+          },
+          "world": {
+            "asset": null,
+            "category": null,
+            "object_id": null
+          }
+        },
+        {
+          "dynamics": null,
+          "editable": true,
+          "key": "asset_library_root.2",
+          "note": "не сопоставлено",
+          "profile": {
+            "class": "C",
+            "parameter_id": "П-15",
+            "projection": "asset_library_root"
+          },
+          "rule": "manual",
+          "transform": null,
+          "world": {
+            "asset": null,
+            "category": null,
+            "object_id": null
+          }
+        },
+        {
+          "dynamics": null,
+          "editable": true,
+          "key": "backend_coordination_mode",
+          "note": "автоматически",
+          "profile": {
+            "class": "M",
+            "parameter_id": "П-27",
+            "projection": "backend_coordination_mode"
+          },
+          "rule": "derived",
+          "transform": {
+            "op": "identity",
+            "params": {}
+          },
+          "world": {
+            "asset": null,
+            "category": null,
+            "object_id": null
+          }
+        },
+        {
+          "dynamics": null,
+          "editable": true,
+          "key": "base_station_count",
+          "note": "автоматически",
+          "profile": {
+            "class": "E",
+            "parameter_id": "П-49",
+            "projection": "base_station_count"
+          },
+          "rule": "derived",
+          "transform": {
+            "op": "identity",
+            "params": {}
+          },
+          "world": {
+            "asset": null,
+            "category": null,
+            "object_id": null
+          }
+        },
+        {
+          "dynamics": null,
+          "editable": true,
+          "key": "building_floors_range",
+          "note": "автоматически",
+          "profile": {
+            "class": "C",
+            "parameter_id": "П-14",
+            "projection": "building_floors_range"
+          },
+          "rule": "derived",
+          "transform": {
+            "op": "identity",
+            "params": {}
+          },
+          "world": {
+            "asset": null,
+            "category": null,
+            "object_id": null
+          }
+        },
+        {
+          "dynamics": null,
+          "editable": true,
+          "key": "building_footprint_rectangularness",
+          "note": "автоматически",
+          "profile": {
+            "class": "C",
+            "parameter_id": "П-14",
+            "projection": "building_footprint_rectangularness"
+          },
+          "rule": "derived",
+          "transform": {
+            "op": "identity",
+            "params": {}
+          },
+          "world": {
+            "asset": null,
+            "category": null,
+            "object_id": null
+          }
+        },
+        {
+          "dynamics": null,
+          "editable": true,
+          "key": "buildings_per_zone_range",
+          "note": "автоматически",
+          "profile": {
+            "class": "C",
+            "parameter_id": "П-14",
+            "projection": "buildings_per_zone_range"
+          },
+          "rule": "derived",
+          "transform": {
+            "op": "identity",
+            "params": {}
+          },
+          "world": {
+            "asset": null,
+            "category": null,
+            "object_id": null
+          }
+        },
+        {
+          "dynamics": null,
+          "editable": true,
+          "key": "cable_channels_count_range",
+          "note": "автоматически",
+          "profile": {
+            "class": "C",
+            "parameter_id": "П-12",
+            "projection": "cable_channels_count_range"
+          },
+          "rule": "derived",
+          "transform": {
+            "op": "identity",
+            "params": {}
+          },
+          "world": {
+            "asset": null,
+            "category": null,
+            "object_id": null
+          }
+        },
+        {
+          "dynamics": null,
+          "editable": true,
+          "key": "charging_station_count",
+          "note": "автоматически",
+          "profile": {
+            "class": "C",
+            "parameter_id": "П-54",
+            "projection": "charging_station_count"
+          },
+          "rule": "derived",
+          "transform": {
+            "op": "identity",
+            "params": {}
+          },
+          "world": {
+            "asset": null,
+            "category": null,
+            "object_id": null
+          }
+        },
+        {
+          "dynamics": null,
+          "editable": true,
+          "key": "cloudiness_range",
+          "note": "автоматически",
+          "profile": {
+            "class": "E",
+            "parameter_id": "П-60",
+            "projection": "cloudiness_range"
+          },
+          "rule": "derived",
+          "transform": {
+            "op": "identity",
+            "params": {}
+          },
+          "world": {
+            "asset": null,
+            "category": null,
+            "object_id": null
+          }
+        },
+        {
+          "dynamics": null,
+          "editable": true,
+          "key": "comm_link_profile",
+          "note": "автоматически",
+          "profile": {
+            "class": "E",
+            "parameter_id": "П-53",
+            "projection": "comm_link_profile"
+          },
+          "rule": "derived",
+          "transform": {
+            "op": "identity",
+            "params": {}
+          },
+          "world": {
+            "asset": null,
+            "category": null,
+            "object_id": null
+          }
+        },
+        {
+          "dynamics": null,
+          "editable": true,
+          "key": "comm_shadow_zones",
+          "note": "автоматически",
+          "profile": {
+            "class": "C",
+            "parameter_id": "П-55",
+            "projection": "comm_shadow_zones"
+          },
+          "rule": "derived",
+          "transform": {
+            "op": "identity",
+            "params": {}
+          },
+          "world": {
+            "asset": null,
+            "category": null,
+            "object_id": null
+          }
+        },
+        {
+          "dynamics": null,
+          "editable": true,
+          "key": "comm_windows",
+          "note": "автоматически",
+          "profile": {
+            "class": "M",
+            "parameter_id": "П-72",
+            "projection": "comm_windows"
+          },
+          "rule": "derived",
+          "transform": {
+            "op": "identity",
+            "params": {}
+          },
+          "world": {
+            "asset": null,
+            "category": null,
+            "object_id": null
+          }
+        },
+        {
+          "dynamics": null,
+          "editable": true,
+          "key": "constraints_geofence",
+          "note": "автоматически",
+          "profile": {
+            "class": "M",
+            "parameter_id": "П-37",
+            "projection": "constraints_geofence"
+          },
+          "rule": "derived",
+          "transform": {
+            "op": "identity",
+            "params": {}
+          },
+          "world": {
+            "asset": null,
+            "category": null,
+            "object_id": null
+          }
+        },
+        {
+          "dynamics": null,
+          "editable": true,
+          "key": "corporate_integration_enabled",
+          "note": "автоматически",
+          "profile": {
+            "class": "M",
+            "parameter_id": "П-05",
+            "projection": "corporate_integration_enabled"
+          },
+          "rule": "derived",
+          "transform": {
+            "op": "identity",
+            "params": {}
+          },
+          "world": {
+            "asset": null,
+            "category": null,
+            "object_id": null
+          }
+        },
+        {
+          "dynamics": null,
+          "editable": true,
+          "key": "custom_assets_enabled",
+          "note": "автоматически",
+          "profile": {
+            "class": "M",
+            "parameter_id": "П-46",
+            "projection": "custom_assets_enabled"
+          },
+          "rule": "derived",
+          "transform": {
+            "op": "identity",
+            "params": {}
+          },
+          "world": {
+            "asset": null,
+            "category": null,
+            "object_id": null
+          }
+        },
+        {
+          "dynamics": null,
+          "editable": true,
+          "key": "custom_assets_enabled.2",
+          "note": "не сопоставлено",
+          "profile": {
+            "class": "C",
+            "parameter_id": "П-19",
+            "projection": "custom_assets_enabled"
+          },
+          "rule": "manual",
+          "transform": null,
+          "world": {
+            "asset": null,
+            "category": null,
+            "object_id": null
+          }
+        },
+        {
+          "dynamics": null,
+          "editable": true,
+          "key": "custom_assets_enabled.3",
+          "note": "не сопоставлено",
+          "profile": {
+            "class": "C",
+            "parameter_id": "П-25",
+            "projection": "custom_assets_enabled"
+          },
+          "rule": "manual",
+          "transform": null,
+          "world": {
+            "asset": null,
+            "category": null,
+            "object_id": null
+          }
+        },
+        {
+          "dynamics": null,
+          "editable": true,
+          "key": "custom_assets_enabled.4",
+          "note": "не сопоставлено",
+          "profile": {
+            "class": "C",
+            "parameter_id": "П-41",
+            "projection": "custom_assets_enabled"
+          },
+          "rule": "manual",
+          "transform": null,
+          "world": {
+            "asset": null,
+            "category": null,
+            "object_id": null
+          }
+        },
+        {
+          "dynamics": null,
+          "editable": true,
+          "key": "drone_model_type",
+          "note": "автоматически",
+          "profile": {
+            "class": "E",
+            "parameter_id": "П-49",
+            "projection": "drone_model_type"
+          },
+          "rule": "derived",
+          "transform": {
+            "op": "identity",
+            "params": {}
+          },
+          "world": {
+            "asset": null,
+            "category": null,
+            "object_id": null
+          }
+        },
+        {
+          "dynamics": null,
+          "editable": true,
+          "key": "edo_endpoint",
+          "note": "автоматически",
+          "profile": {
+            "class": "M",
+            "parameter_id": "П-43",
+            "projection": "edo_endpoint"
+          },
+          "rule": "derived",
+          "transform": {
+            "op": "identity",
+            "params": {}
+          },
+          "world": {
+            "asset": null,
+            "category": null,
+            "object_id": null
+          }
+        },
+        {
+          "dynamics": null,
+          "editable": true,
+          "key": "equipment_class_weights",
+          "note": "автоматически",
+          "profile": {
+            "class": "C",
+            "parameter_id": "П-20",
+            "projection": "equipment_class_weights"
+          },
+          "rule": "derived",
+          "transform": {
+            "op": "identity",
+            "params": {}
+          },
+          "world": {
+            "asset": null,
+            "category": null,
+            "object_id": null
+          }
+        },
+        {
+          "dynamics": null,
+          "editable": true,
+          "key": "equipment_class_weights.2",
+          "note": "не сопоставлено",
+          "profile": {
+            "class": "E",
+            "parameter_id": "П-03",
+            "projection": "equipment_class_weights"
+          },
+          "rule": "manual",
+          "transform": null,
+          "world": {
+            "asset": null,
+            "category": null,
+            "object_id": null
+          }
+        },
+        {
+          "dynamics": null,
+          "editable": true,
+          "key": "equipment_class_weights.3",
+          "note": "не сопоставлено",
+          "profile": {
+            "class": "C",
+            "parameter_id": "П-10",
+            "projection": "equipment_class_weights"
+          },
+          "rule": "manual",
+          "transform": null,
+          "world": {
+            "asset": null,
+            "category": null,
+            "object_id": null
+          }
+        },
+        {
+          "dynamics": null,
+          "editable": true,
+          "key": "equipment_height_range",
+          "note": "автоматически",
+          "profile": {
+            "class": "C",
+            "parameter_id": "П-16",
+            "projection": "equipment_height_range"
+          },
+          "rule": "derived",
+          "transform": {
+            "op": "identity",
+            "params": {}
+          },
+          "world": {
+            "asset": null,
+            "category": null,
+            "object_id": null
+          }
+        },
+        {
+          "dynamics": null,
+          "editable": true,
+          "key": "fixed_step_size",
+          "note": "автоматически",
+          "profile": {
+            "class": "E",
+            "parameter_id": "П-22",
+            "projection": "fixed_step_size"
+          },
+          "rule": "derived",
+          "transform": {
+            "op": "identity",
+            "params": {}
+          },
+          "world": {
+            "asset": null,
+            "category": null,
+            "object_id": null
+          }
+        },
+        {
+          "dynamics": null,
+          "editable": true,
+          "key": "geo_polygon_points",
+          "note": "автоматически",
+          "profile": {
+            "class": "C",
+            "parameter_id": "П-06",
+            "projection": "geo_polygon_points"
+          },
+          "rule": "derived",
+          "transform": {
+            "op": "identity",
+            "params": {}
+          },
+          "world": {
+            "asset": null,
+            "category": null,
+            "object_id": null
+          }
+        },
+        {
+          "dynamics": null,
+          "editable": true,
+          "key": "humidity_range",
+          "note": "автоматически",
+          "profile": {
+            "class": "E",
+            "parameter_id": "П-57",
+            "projection": "humidity_range"
+          },
+          "rule": "derived",
+          "transform": {
+            "op": "identity",
+            "params": {}
+          },
+          "world": {
+            "asset": null,
+            "category": null,
+            "object_id": null
+          }
+        },
+        {
+          "dynamics": null,
+          "editable": true,
+          "key": "indoor_equipment_count_range",
+          "note": "автоматически",
+          "profile": {
+            "class": "C",
+            "parameter_id": "П-15",
+            "projection": "indoor_equipment_count_range"
+          },
+          "rule": "derived",
+          "transform": {
+            "op": "identity",
+            "params": {}
+          },
+          "world": {
+            "asset": null,
+            "category": null,
+            "object_id": null
+          }
+        },
+        {
+          "dynamics": null,
+          "editable": true,
+          "key": "industrial_protocol",
+          "note": "автоматически",
+          "profile": {
+            "class": "M",
+            "parameter_id": "П-44",
+            "projection": "industrial_protocol"
+          },
+          "rule": "derived",
+          "transform": {
+            "op": "identity",
+            "params": {}
+          },
+          "world": {
+            "asset": null,
+            "category": null,
+            "object_id": null
+          }
+        },
+        {
+          "dynamics": null,
+          "editable": true,
+          "key": "jitter_range_ms",
+          "note": "автоматически",
+          "profile": {
+            "class": "E",
+            "parameter_id": "П-63",
+            "projection": "jitter_range_ms"
+          },
+          "rule": "derived",
+          "transform": {
+            "op": "identity",
+            "params": {}
+          },
+          "world": {
+            "asset": null,
+            "category": null,
+            "object_id": null
+          }
+        },
+        {
+          "dynamics": null,
+          "editable": true,
+          "key": "jitter_range_ms.2",
+          "note": "не сопоставлено",
+          "profile": {
+            "class": "E",
+            "parameter_id": "П-53",
+            "projection": "jitter_range_ms"
+          },
+          "rule": "manual",
+          "transform": null,
+          "world": {
+            "asset": null,
+            "category": null,
+            "object_id": null
+          }
+        },
+        {
+          "dynamics": null,
+          "editable": true,
+          "key": "latency_range_ms",
+          "note": "автоматически",
+          "profile": {
+            "class": "E",
+            "parameter_id": "П-53",
+            "projection": "latency_range_ms"
+          },
+          "rule": "derived",
+          "transform": {
+            "op": "identity",
+            "params": {}
+          },
+          "world": {
+            "asset": null,
+            "category": null,
+            "object_id": null
+          }
+        },
+        {
+          "dynamics": null,
+          "editable": true,
+          "key": "latitude",
+          "note": "автоматически",
+          "profile": {
+            "class": "E",
+            "parameter_id": "П-59",
+            "projection": "latitude"
+          },
+          "rule": "derived",
+          "transform": {
+            "op": "identity",
+            "params": {}
+          },
+          "world": {
+            "asset": null,
+            "category": null,
+            "object_id": null
+          }
+        },
+        {
+          "dynamics": null,
+          "editable": true,
+          "key": "longitude",
+          "note": "автоматически",
+          "profile": {
+            "class": "E",
+            "parameter_id": "П-59",
+            "projection": "longitude"
+          },
+          "rule": "derived",
+          "transform": {
+            "op": "identity",
+            "params": {}
+          },
+          "world": {
+            "asset": null,
+            "category": null,
+            "object_id": null
+          }
+        },
+        {
+          "dynamics": null,
+          "editable": true,
+          "key": "magistral_density_range",
+          "note": "автоматически",
+          "profile": {
+            "class": "C",
+            "parameter_id": "П-12",
+            "projection": "magistral_density_range"
+          },
+          "rule": "derived",
+          "transform": {
+            "op": "identity",
+            "params": {}
+          },
+          "world": {
+            "asset": null,
+            "category": null,
+            "object_id": null
+          }
+        },
+        {
+          "dynamics": null,
+          "editable": true,
+          "key": "magistral_density_range.2",
+          "note": "не сопоставлено",
+          "profile": {
+            "class": "E",
+            "parameter_id": "П-03",
+            "projection": "magistral_density_range"
+          },
+          "rule": "manual",
+          "transform": null,
+          "world": {
+            "asset": null,
+            "category": null,
+            "object_id": null
+          }
+        },
+        {
+          "dynamics": null,
+          "editable": true,
+          "key": "mission_approval_mode",
+          "note": "автоматически",
+          "profile": {
+            "class": "M",
+            "parameter_id": "П-27",
+            "projection": "mission_approval_mode"
+          },
+          "rule": "derived",
+          "transform": {
+            "op": "identity",
+            "params": {}
+          },
+          "world": {
+            "asset": null,
+            "category": null,
+            "object_id": null
+          }
+        },
+        {
+          "dynamics": null,
+          "editable": true,
+          "key": "object_anomalies_count_range",
+          "note": "автоматически",
+          "profile": {
+            "class": "E",
+            "parameter_id": "П-23",
+            "projection": "object_anomalies_count_range"
+          },
+          "rule": "derived",
+          "transform": {
+            "op": "identity",
+            "params": {}
+          },
+          "world": {
+            "asset": null,
+            "category": null,
+            "object_id": null
+          }
+        },
+        {
+          "dynamics": null,
+          "editable": true,
+          "key": "object_anomalies_count_range.2",
+          "note": "не сопоставлено",
+          "profile": {
+            "class": "E",
+            "parameter_id": "П-18",
+            "projection": "object_anomalies_count_range"
+          },
+          "rule": "manual",
+          "transform": null,
+          "world": {
+            "asset": null,
+            "category": null,
+            "object_id": null
+          }
+        },
+        {
+          "dynamics": null,
+          "editable": true,
+          "key": "object_anomalies_count_range.3",
+          "note": "не сопоставлено",
+          "profile": {
+            "class": "E",
+            "parameter_id": "П-22",
+            "projection": "object_anomalies_count_range"
+          },
+          "rule": "manual",
+          "transform": null,
+          "world": {
+            "asset": null,
+            "category": null,
+            "object_id": null
+          }
+        },
+        {
+          "dynamics": null,
+          "editable": true,
+          "key": "outdoor_equipment_count_range",
+          "note": "автоматически",
+          "profile": {
+            "class": "C",
+            "parameter_id": "П-15",
+            "projection": "outdoor_equipment_count_range"
+          },
+          "rule": "derived",
+          "transform": {
+            "op": "identity",
+            "params": {}
+          },
+          "world": {
+            "asset": null,
+            "category": null,
+            "object_id": null
+          }
+        },
+        {
+          "dynamics": null,
+          "editable": true,
+          "key": "packet_loss_range",
+          "note": "автоматически",
+          "profile": {
+            "class": "E",
+            "parameter_id": "П-63",
+            "projection": "packet_loss_range"
+          },
+          "rule": "derived",
+          "transform": {
+            "op": "identity",
+            "params": {}
+          },
+          "world": {
+            "asset": null,
+            "category": null,
+            "object_id": null
+          }
+        },
+        {
+          "dynamics": null,
+          "editable": true,
+          "key": "packet_loss_range.2",
+          "note": "не сопоставлено",
+          "profile": {
+            "class": "M",
+            "parameter_id": "П-40",
+            "projection": "packet_loss_range"
+          },
+          "rule": "manual",
+          "transform": null,
+          "world": {
+            "asset": null,
+            "category": null,
+            "object_id": null
+          }
+        },
+        {
+          "dynamics": null,
+          "editable": true,
+          "key": "packet_loss_range.3",
+          "note": "не сопоставлено",
+          "profile": {
+            "class": "E",
+            "parameter_id": "П-53",
+            "projection": "packet_loss_range"
+          },
+          "rule": "manual",
+          "transform": null,
+          "world": {
+            "asset": null,
+            "category": null,
+            "object_id": null
+          }
+        },
+        {
+          "dynamics": null,
+          "editable": true,
+          "key": "pipeline_channels_count_range",
+          "note": "автоматически",
+          "profile": {
+            "class": "C",
+            "parameter_id": "П-12",
+            "projection": "pipeline_channels_count_range"
+          },
+          "rule": "derived",
+          "transform": {
+            "op": "identity",
+            "params": {}
+          },
+          "world": {
+            "asset": null,
+            "category": null,
+            "object_id": null
+          }
+        },
+        {
+          "dynamics": null,
+          "editable": true,
+          "key": "precipitation_rate_range",
+          "note": "автоматически",
+          "profile": {
+            "class": "E",
+            "parameter_id": "П-60",
+            "projection": "precipitation_rate_range"
+          },
+          "rule": "derived",
+          "transform": {
+            "op": "identity",
+            "params": {}
+          },
+          "world": {
+            "asset": null,
+            "category": null,
+            "object_id": null
+          }
+        },
+        {
+          "dynamics": null,
+          "editable": true,
+          "key": "precipitation_rate_range.2",
+          "note": "не сопоставлено",
+          "profile": {
+            "class": "E",
+            "parameter_id": "П-57",
+            "projection": "precipitation_rate_range"
+          },
+          "rule": "manual",
+          "transform": null,
+          "world": {
+            "asset": null,
+            "category": null,
+            "object_id": null
+          }
+        },
+        {
+          "dynamics": null,
+          "editable": true,
+          "key": "q_max",
+          "note": "автоматически",
+          "profile": {
+            "class": "M",
+            "parameter_id": "П-66",
+            "projection": "Q_max"
+          },
+          "rule": "derived",
+          "transform": {
+            "op": "identity",
+            "params": {}
+          },
+          "world": {
+            "asset": null,
+            "category": null,
+            "object_id": null
+          }
+        },
+        {
+          "dynamics": null,
+          "editable": true,
+          "key": "report_template_id",
+          "note": "автоматически",
+          "profile": {
+            "class": "M",
+            "parameter_id": "П-30",
+            "projection": "report_template_id"
+          },
+          "rule": "derived",
+          "transform": {
+            "op": "identity",
+            "params": {}
+          },
+          "world": {
+            "asset": null,
+            "category": null,
+            "object_id": null
+          }
+        },
+        {
+          "dynamics": null,
+          "editable": true,
+          "key": "service_zone_margin_range",
+          "note": "автоматически",
+          "profile": {
+            "class": "C",
+            "parameter_id": "П-16",
+            "projection": "service_zone_margin_range"
+          },
+          "rule": "derived",
+          "transform": {
+            "op": "identity",
+            "params": {}
+          },
+          "world": {
+            "asset": null,
+            "category": null,
+            "object_id": null
+          }
+        },
+        {
+          "dynamics": null,
+          "editable": true,
+          "key": "sim_end_utc",
+          "note": "автоматически",
+          "profile": {
+            "class": "E",
+            "parameter_id": "П-04",
+            "projection": "sim_end_utc"
+          },
+          "rule": "derived",
+          "transform": {
+            "op": "identity",
+            "params": {}
+          },
+          "world": {
+            "asset": null,
+            "category": null,
+            "object_id": null
+          }
+        },
+        {
+          "dynamics": null,
+          "editable": true,
+          "key": "sim_start_utc",
+          "note": "автоматически",
+          "profile": {
+            "class": "E",
+            "parameter_id": "П-24",
+            "projection": "sim_start_utc"
+          },
+          "rule": "derived",
+          "transform": {
+            "op": "identity",
+            "params": {}
+          },
+          "world": {
+            "asset": null,
+            "category": null,
+            "object_id": null
+          }
+        },
+        {
+          "dynamics": null,
+          "editable": true,
+          "key": "sim_start_utc.2",
+          "note": "не сопоставлено",
+          "profile": {
+            "class": "E",
+            "parameter_id": "П-04",
+            "projection": "sim_start_utc"
+          },
+          "rule": "manual",
+          "transform": null,
+          "world": {
+            "asset": null,
+            "category": null,
+            "object_id": null
+          }
+        },
+        {
+          "dynamics": null,
+          "editable": true,
+          "key": "sim_time_scale",
+          "note": "автоматически",
+          "profile": {
+            "class": "E",
+            "parameter_id": "П-26",
+            "projection": "sim_time_scale"
+          },
+          "rule": "derived",
+          "transform": {
+            "op": "identity",
+            "params": {}
+          },
+          "world": {
+            "asset": null,
+            "category": null,
+            "object_id": null
+          }
+        },
+        {
+          "dynamics": null,
+          "editable": true,
+          "key": "sim_time_scale.2",
+          "note": "не сопоставлено",
+          "profile": {
+            "class": "E",
+            "parameter_id": "П-04",
+            "projection": "sim_time_scale"
+          },
+          "rule": "manual",
+          "transform": null,
+          "world": {
+            "asset": null,
+            "category": null,
+            "object_id": null
+          }
+        },
+        {
+          "dynamics": null,
+          "editable": true,
+          "key": "sun_moon_model",
+          "note": "автоматически",
+          "profile": {
+            "class": "E",
+            "parameter_id": "П-59",
+            "projection": "sun_moon_model"
+          },
+          "rule": "derived",
+          "transform": {
+            "op": "identity",
+            "params": {}
+          },
+          "world": {
+            "asset": null,
+            "category": null,
+            "object_id": null
+          }
+        },
+        {
+          "dynamics": null,
+          "editable": true,
+          "key": "swarm_size",
+          "note": "автоматически",
+          "profile": {
+            "class": "E",
+            "parameter_id": "П-69",
+            "projection": "swarm_size"
+          },
+          "rule": "derived",
+          "transform": {
+            "op": "identity",
+            "params": {}
+          },
+          "world": {
+            "asset": null,
+            "category": null,
+            "object_id": null
+          }
+        },
+        {
+          "dynamics": null,
+          "editable": true,
+          "key": "swarm_size.2",
+          "note": "не сопоставлено",
+          "profile": {
+            "class": "E",
+            "parameter_id": "П-26",
+            "projection": "swarm_size"
+          },
+          "rule": "manual",
+          "transform": null,
+          "world": {
+            "asset": null,
+            "category": null,
+            "object_id": null
+          }
+        },
+        {
+          "dynamics": null,
+          "editable": true,
+          "key": "swarm_size.3",
+          "note": "не сопоставлено",
+          "profile": {
+            "class": "E",
+            "parameter_id": "П-49",
+            "projection": "swarm_size"
+          },
+          "rule": "manual",
+          "transform": null,
+          "world": {
+            "asset": null,
+            "category": null,
+            "object_id": null
+          }
+        },
+        {
+          "dynamics": null,
+          "editable": true,
+          "key": "t_max",
+          "note": "автоматически",
+          "profile": {
+            "class": "M",
+            "parameter_id": "П-66",
+            "projection": "T_max"
+          },
+          "rule": "derived",
+          "transform": {
+            "op": "identity",
+            "params": {}
+          },
+          "world": {
+            "asset": null,
+            "category": null,
+            "object_id": null
+          }
+        },
+        {
+          "dynamics": null,
+          "editable": true,
+          "key": "tc_cmp_01",
+          "note": "автоматически",
+          "profile": {
+            "class": "E",
+            "parameter_id": "П-51",
+            "projection": "TC-CMP-01"
+          },
+          "rule": "derived",
+          "transform": {
+            "op": "identity",
+            "params": {}
+          },
+          "world": {
+            "asset": null,
+            "category": null,
+            "object_id": null
+          }
+        },
+        {
+          "dynamics": null,
+          "editable": true,
+          "key": "tc_cmp_02",
+          "note": "автоматически",
+          "profile": {
+            "class": "E",
+            "parameter_id": "П-51",
+            "projection": "TC-CMP-02"
+          },
+          "rule": "derived",
+          "transform": {
+            "op": "identity",
+            "params": {}
+          },
+          "world": {
+            "asset": null,
+            "category": null,
+            "object_id": null
+          }
+        },
+        {
+          "dynamics": null,
+          "editable": true,
+          "key": "tc_cmp_03",
+          "note": "автоматически",
+          "profile": {
+            "class": "E",
+            "parameter_id": "П-51",
+            "projection": "TC-CMP-03"
+          },
+          "rule": "derived",
+          "transform": {
+            "op": "identity",
+            "params": {}
+          },
+          "world": {
+            "asset": null,
+            "category": null,
+            "object_id": null
+          }
+        },
+        {
+          "dynamics": null,
+          "editable": true,
+          "key": "tc_cmp_04",
+          "note": "автоматически",
+          "profile": {
+            "class": "E",
+            "parameter_id": "П-51",
+            "projection": "TC-CMP-04"
+          },
+          "rule": "derived",
+          "transform": {
+            "op": "identity",
+            "params": {}
+          },
+          "world": {
+            "asset": null,
+            "category": null,
+            "object_id": null
+          }
+        },
+        {
+          "dynamics": null,
+          "editable": true,
+          "key": "tc_cmp_05",
+          "note": "автоматически",
+          "profile": {
+            "class": "E",
+            "parameter_id": "П-51",
+            "projection": "TC-CMP-05"
+          },
+          "rule": "derived",
+          "transform": {
+            "op": "identity",
+            "params": {}
+          },
+          "world": {
+            "asset": null,
+            "category": null,
+            "object_id": null
+          }
+        },
+        {
+          "dynamics": null,
+          "editable": true,
+          "key": "tc_cmp_06",
+          "note": "автоматически",
+          "profile": {
+            "class": "E",
+            "parameter_id": "П-51",
+            "projection": "TC-CMP-06"
+          },
+          "rule": "derived",
+          "transform": {
+            "op": "identity",
+            "params": {}
+          },
+          "world": {
+            "asset": null,
+            "category": null,
+            "object_id": null
+          }
+        },
+        {
+          "dynamics": null,
+          "editable": true,
+          "key": "tc_cmp_07",
+          "note": "автоматически",
+          "profile": {
+            "class": "E",
+            "parameter_id": "П-51",
+            "projection": "TC-CMP-07"
+          },
+          "rule": "derived",
+          "transform": {
+            "op": "identity",
+            "params": {}
+          },
+          "world": {
+            "asset": null,
+            "category": null,
+            "object_id": null
+          }
+        },
+        {
+          "dynamics": null,
+          "editable": true,
+          "key": "tc_cmp_08",
+          "note": "автоматически",
+          "profile": {
+            "class": "E",
+            "parameter_id": "П-51",
+            "projection": "TC-CMP-08"
+          },
+          "rule": "derived",
+          "transform": {
+            "op": "identity",
+            "params": {}
+          },
+          "world": {
+            "asset": null,
+            "category": null,
+            "object_id": null
+          }
+        },
+        {
+          "dynamics": null,
+          "editable": true,
+          "key": "tc_cmp_09",
+          "note": "автоматически",
+          "profile": {
+            "class": "E",
+            "parameter_id": "П-51",
+            "projection": "TC-CMP-09"
+          },
+          "rule": "derived",
+          "transform": {
+            "op": "identity",
+            "params": {}
+          },
+          "world": {
+            "asset": null,
+            "category": null,
+            "object_id": null
+          }
+        },
+        {
+          "dynamics": null,
+          "editable": true,
+          "key": "tc_dyn_01",
+          "note": "автоматически",
+          "profile": {
+            "class": "E",
+            "parameter_id": "П-50",
+            "projection": "TC-DYN-01"
+          },
+          "rule": "derived",
+          "transform": {
+            "op": "identity",
+            "params": {}
+          },
+          "world": {
+            "asset": null,
+            "category": null,
+            "object_id": null
+          }
+        },
+        {
+          "dynamics": null,
+          "editable": true,
+          "key": "tc_dyn_02",
+          "note": "автоматически",
+          "profile": {
+            "class": "E",
+            "parameter_id": "П-50",
+            "projection": "TC-DYN-02"
+          },
+          "rule": "derived",
+          "transform": {
+            "op": "identity",
+            "params": {}
+          },
+          "world": {
+            "asset": null,
+            "category": null,
+            "object_id": null
+          }
+        },
+        {
+          "dynamics": null,
+          "editable": true,
+          "key": "tc_dyn_03",
+          "note": "автоматически",
+          "profile": {
+            "class": "E",
+            "parameter_id": "П-50",
+            "projection": "TC-DYN-03"
+          },
+          "rule": "derived",
+          "transform": {
+            "op": "identity",
+            "params": {}
+          },
+          "world": {
+            "asset": null,
+            "category": null,
+            "object_id": null
+          }
+        },
+        {
+          "dynamics": null,
+          "editable": true,
+          "key": "tc_dyn_04",
+          "note": "автоматически",
+          "profile": {
+            "class": "E",
+            "parameter_id": "П-50",
+            "projection": "TC-DYN-04"
+          },
+          "rule": "derived",
+          "transform": {
+            "op": "identity",
+            "params": {}
+          },
+          "world": {
+            "asset": null,
+            "category": null,
+            "object_id": null
+          }
+        },
+        {
+          "dynamics": null,
+          "editable": true,
+          "key": "tc_dyn_05",
+          "note": "автоматически",
+          "profile": {
+            "class": "E",
+            "parameter_id": "П-50",
+            "projection": "TC-DYN-05"
+          },
+          "rule": "derived",
+          "transform": {
+            "op": "identity",
+            "params": {}
+          },
+          "world": {
+            "asset": null,
+            "category": null,
+            "object_id": null
+          }
+        },
+        {
+          "dynamics": null,
+          "editable": true,
+          "key": "tc_dyn_06",
+          "note": "автоматически",
+          "profile": {
+            "class": "E",
+            "parameter_id": "П-50",
+            "projection": "TC-DYN-06"
+          },
+          "rule": "derived",
+          "transform": {
+            "op": "identity",
+            "params": {}
+          },
+          "world": {
+            "asset": null,
+            "category": null,
+            "object_id": null
+          }
+        },
+        {
+          "dynamics": null,
+          "editable": true,
+          "key": "tc_dyn_07",
+          "note": "автоматически",
+          "profile": {
+            "class": "E",
+            "parameter_id": "П-50",
+            "projection": "TC-DYN-07"
+          },
+          "rule": "derived",
+          "transform": {
+            "op": "identity",
+            "params": {}
+          },
+          "world": {
+            "asset": null,
+            "category": null,
+            "object_id": null
+          }
+        },
+        {
+          "dynamics": null,
+          "editable": true,
+          "key": "tc_dyn_08",
+          "note": "автоматически",
+          "profile": {
+            "class": "E",
+            "parameter_id": "П-50",
+            "projection": "TC-DYN-08"
+          },
+          "rule": "derived",
+          "transform": {
+            "op": "identity",
+            "params": {}
+          },
+          "world": {
+            "asset": null,
+            "category": null,
+            "object_id": null
+          }
+        },
+        {
+          "dynamics": null,
+          "editable": true,
+          "key": "tc_dyn_09",
+          "note": "автоматически",
+          "profile": {
+            "class": "E",
+            "parameter_id": "П-50",
+            "projection": "TC-DYN-09"
+          },
+          "rule": "derived",
+          "transform": {
+            "op": "identity",
+            "params": {}
+          },
+          "world": {
+            "asset": null,
+            "category": null,
+            "object_id": null
+          }
+        },
+        {
+          "dynamics": null,
+          "editable": true,
+          "key": "tc_ene_01",
+          "note": "автоматически",
+          "profile": {
+            "class": "E",
+            "parameter_id": "П-52",
+            "projection": "TC-ENE-01"
+          },
+          "rule": "derived",
+          "transform": {
+            "op": "identity",
+            "params": {}
+          },
+          "world": {
+            "asset": null,
+            "category": null,
+            "object_id": null
+          }
+        },
+        {
+          "dynamics": null,
+          "editable": true,
+          "key": "tc_ene_02",
+          "note": "автоматически",
+          "profile": {
+            "class": "E",
+            "parameter_id": "П-52",
+            "projection": "TC-ENE-02"
+          },
+          "rule": "derived",
+          "transform": {
+            "op": "identity",
+            "params": {}
+          },
+          "world": {
+            "asset": null,
+            "category": null,
+            "object_id": null
+          }
+        },
+        {
+          "dynamics": null,
+          "editable": true,
+          "key": "tc_ene_03",
+          "note": "автоматически",
+          "profile": {
+            "class": "E",
+            "parameter_id": "П-52",
+            "projection": "TC-ENE-03"
+          },
+          "rule": "derived",
+          "transform": {
+            "op": "identity",
+            "params": {}
+          },
+          "world": {
+            "asset": null,
+            "category": null,
+            "object_id": null
+          }
+        },
+        {
+          "dynamics": null,
+          "editable": true,
+          "key": "tc_ene_04",
+          "note": "автоматически",
+          "profile": {
+            "class": "E",
+            "parameter_id": "П-52",
+            "projection": "TC-ENE-04"
+          },
+          "rule": "derived",
+          "transform": {
+            "op": "identity",
+            "params": {}
+          },
+          "world": {
+            "asset": null,
+            "category": null,
+            "object_id": null
+          }
+        },
+        {
+          "dynamics": null,
+          "editable": true,
+          "key": "tc_ene_05",
+          "note": "автоматически",
+          "profile": {
+            "class": "E",
+            "parameter_id": "П-52",
+            "projection": "TC-ENE-05"
+          },
+          "rule": "derived",
+          "transform": {
+            "op": "identity",
+            "params": {}
+          },
+          "world": {
+            "asset": null,
+            "category": null,
+            "object_id": null
+          }
+        },
+        {
+          "dynamics": null,
+          "editable": true,
+          "key": "tc_sen_01",
+          "note": "автоматически",
+          "profile": {
+            "class": "E",
+            "parameter_id": "П-51",
+            "projection": "TC-SEN-01"
+          },
+          "rule": "derived",
+          "transform": {
+            "op": "identity",
+            "params": {}
+          },
+          "world": {
+            "asset": null,
+            "category": null,
+            "object_id": null
+          }
+        },
+        {
+          "dynamics": null,
+          "editable": true,
+          "key": "tc_sen_01.2",
+          "note": "не сопоставлено",
+          "profile": {
+            "class": "E",
+            "parameter_id": "П-28",
+            "projection": "TC-SEN-01"
+          },
+          "rule": "manual",
+          "transform": null,
+          "world": {
+            "asset": null,
+            "category": null,
+            "object_id": null
+          }
+        },
+        {
+          "dynamics": null,
+          "editable": true,
+          "key": "tc_sen_01.3",
+          "note": "не сопоставлено",
+          "profile": {
+            "class": "E",
+            "parameter_id": "П-29",
+            "projection": "TC-SEN-01"
+          },
+          "rule": "manual",
+          "transform": null,
+          "world": {
+            "asset": null,
+            "category": null,
+            "object_id": null
+          }
+        },
+        {
+          "dynamics": null,
+          "editable": true,
+          "key": "tc_sen_02",
+          "note": "автоматически",
+          "profile": {
+            "class": "E",
+            "parameter_id": "П-51",
+            "projection": "TC-SEN-02"
+          },
+          "rule": "derived",
+          "transform": {
+            "op": "identity",
+            "params": {}
+          },
+          "world": {
+            "asset": null,
+            "category": null,
+            "object_id": null
+          }
+        },
+        {
+          "dynamics": null,
+          "editable": true,
+          "key": "tc_sen_02.2",
+          "note": "не сопоставлено",
+          "profile": {
+            "class": "E",
+            "parameter_id": "П-28",
+            "projection": "TC-SEN-02"
+          },
+          "rule": "manual",
+          "transform": null,
+          "world": {
+            "asset": null,
+            "category": null,
+            "object_id": null
+          }
+        },
+        {
+          "dynamics": null,
+          "editable": true,
+          "key": "tc_sen_03",
+          "note": "автоматически",
+          "profile": {
+            "class": "E",
+            "parameter_id": "П-51",
+            "projection": "TC-SEN-03"
+          },
+          "rule": "derived",
+          "transform": {
+            "op": "identity",
+            "params": {}
+          },
+          "world": {
+            "asset": null,
+            "category": null,
+            "object_id": null
+          }
+        },
+        {
+          "dynamics": null,
+          "editable": true,
+          "key": "tc_sen_03.2",
+          "note": "не сопоставлено",
+          "profile": {
+            "class": "E",
+            "parameter_id": "П-28",
+            "projection": "TC-SEN-03"
+          },
+          "rule": "manual",
+          "transform": null,
+          "world": {
+            "asset": null,
+            "category": null,
+            "object_id": null
+          }
+        },
+        {
+          "dynamics": null,
+          "editable": true,
+          "key": "tc_sen_03.3",
+          "note": "не сопоставлено",
+          "profile": {
+            "class": "E",
+            "parameter_id": "П-29",
+            "projection": "TC-SEN-03"
+          },
+          "rule": "manual",
+          "transform": null,
+          "world": {
+            "asset": null,
+            "category": null,
+            "object_id": null
+          }
+        },
+        {
+          "dynamics": null,
+          "editable": true,
+          "key": "tc_sen_04",
+          "note": "автоматически",
+          "profile": {
+            "class": "E",
+            "parameter_id": "П-51",
+            "projection": "TC-SEN-04"
+          },
+          "rule": "derived",
+          "transform": {
+            "op": "identity",
+            "params": {}
+          },
+          "world": {
+            "asset": null,
+            "category": null,
+            "object_id": null
+          }
+        },
+        {
+          "dynamics": null,
+          "editable": true,
+          "key": "tc_sen_05",
+          "note": "автоматически",
+          "profile": {
+            "class": "E",
+            "parameter_id": "П-51",
+            "projection": "TC-SEN-05"
+          },
+          "rule": "derived",
+          "transform": {
+            "op": "identity",
+            "params": {}
+          },
+          "world": {
+            "asset": null,
+            "category": null,
+            "object_id": null
+          }
+        },
+        {
+          "dynamics": null,
+          "editable": true,
+          "key": "tc_sen_06",
+          "note": "автоматически",
+          "profile": {
+            "class": "E",
+            "parameter_id": "П-51",
+            "projection": "TC-SEN-06"
+          },
+          "rule": "derived",
+          "transform": {
+            "op": "identity",
+            "params": {}
+          },
+          "world": {
+            "asset": null,
+            "category": null,
+            "object_id": null
+          }
+        },
+        {
+          "dynamics": null,
+          "editable": true,
+          "key": "tc_sen_07",
+          "note": "автоматически",
+          "profile": {
+            "class": "E",
+            "parameter_id": "П-51",
+            "projection": "TC-SEN-07"
+          },
+          "rule": "derived",
+          "transform": {
+            "op": "identity",
+            "params": {}
+          },
+          "world": {
+            "asset": null,
+            "category": null,
+            "object_id": null
+          }
+        },
+        {
+          "dynamics": null,
+          "editable": true,
+          "key": "technogenic_disasters_count_range",
+          "note": "автоматически",
+          "profile": {
+            "class": "E",
+            "parameter_id": "П-61",
+            "projection": "technogenic_disasters_count_range"
+          },
+          "rule": "derived",
+          "transform": {
+            "op": "identity",
+            "params": {}
+          },
+          "world": {
+            "asset": null,
+            "category": null,
+            "object_id": null
+          }
+        },
+        {
+          "dynamics": null,
+          "editable": true,
+          "key": "technogenic_intensity_vector",
+          "note": "автоматически",
+          "profile": {
+            "class": "E",
+            "parameter_id": "П-61",
+            "projection": "technogenic_intensity_vector"
+          },
+          "rule": "derived",
+          "transform": {
+            "op": "identity",
+            "params": {}
+          },
+          "world": {
+            "asset": null,
+            "category": null,
+            "object_id": null
+          }
+        },
+        {
+          "dynamics": null,
+          "editable": true,
+          "key": "technogenic_intensity_vector.2",
+          "note": "не сопоставлено",
+          "profile": {
+            "class": "E",
+            "parameter_id": "П-18",
+            "projection": "technogenic_intensity_vector"
+          },
+          "rule": "manual",
+          "transform": null,
+          "world": {
+            "asset": null,
+            "category": null,
+            "object_id": null
+          }
+        },
+        {
+          "dynamics": null,
+          "editable": true,
+          "key": "technogenic_intensity_vector.3",
+          "note": "не сопоставлено",
+          "profile": {
+            "class": "E",
+            "parameter_id": "П-21",
+            "projection": "technogenic_intensity_vector"
+          },
+          "rule": "manual",
+          "transform": null,
+          "world": {
+            "asset": null,
+            "category": null,
+            "object_id": null
+          }
+        },
+        {
+          "dynamics": null,
+          "editable": true,
+          "key": "technogenic_intensity_vector.4",
+          "note": "не сопоставлено",
+          "profile": {
+            "class": "E",
+            "parameter_id": "П-32",
+            "projection": "technogenic_intensity_vector"
+          },
+          "rule": "manual",
+          "transform": null,
+          "world": {
+            "asset": null,
+            "category": null,
+            "object_id": null
+          }
+        },
+        {
+          "dynamics": null,
+          "editable": true,
+          "key": "temperature_range",
+          "note": "автоматически",
+          "profile": {
+            "class": "E",
+            "parameter_id": "П-62",
+            "projection": "temperature_range"
+          },
+          "rule": "derived",
+          "transform": {
+            "op": "identity",
+            "params": {}
+          },
+          "world": {
+            "asset": null,
+            "category": null,
+            "object_id": null
+          }
+        },
+        {
+          "dynamics": null,
+          "editable": true,
+          "key": "temperature_range.2",
+          "note": "не сопоставлено",
+          "profile": {
+            "class": "E",
+            "parameter_id": "П-57",
+            "projection": "temperature_range"
+          },
+          "rule": "manual",
+          "transform": null,
+          "world": {
+            "asset": null,
+            "category": null,
+            "object_id": null
+          }
+        },
+        {
+          "dynamics": null,
+          "editable": true,
+          "key": "terrain_elevation_range",
+          "note": "автоматически",
+          "profile": {
+            "class": "E",
+            "parameter_id": "П-62",
+            "projection": "terrain_elevation_range"
+          },
+          "rule": "derived",
+          "transform": {
+            "op": "identity",
+            "params": {}
+          },
+          "world": {
+            "asset": null,
+            "category": null,
+            "object_id": null
+          }
+        },
+        {
+          "dynamics": null,
+          "editable": true,
+          "key": "terrain_elevation_range.2",
+          "note": "не сопоставлено",
+          "profile": {
+            "class": "C",
+            "parameter_id": "П-08",
+            "projection": "terrain_elevation_range"
+          },
+          "rule": "manual",
+          "transform": null,
+          "world": {
+            "asset": null,
+            "category": null,
+            "object_id": null
+          }
+        },
+        {
+          "dynamics": null,
+          "editable": true,
+          "key": "terrain_material_weights",
+          "note": "автоматически",
+          "profile": {
+            "class": "C",
+            "parameter_id": "П-11",
+            "projection": "terrain_material_weights"
+          },
+          "rule": "derived",
+          "transform": {
+            "op": "identity",
+            "params": {}
+          },
+          "world": {
+            "asset": null,
+            "category": null,
+            "object_id": null
+          }
+        },
+        {
+          "dynamics": null,
+          "editable": true,
+          "key": "terrain_seed",
+          "note": "автоматически",
+          "profile": {
+            "class": "C",
+            "parameter_id": "П-08",
+            "projection": "terrain_seed"
+          },
+          "rule": "derived",
+          "transform": {
+            "op": "identity",
+            "params": {}
+          },
+          "world": {
+            "asset": null,
+            "category": null,
+            "object_id": null
+          }
+        },
+        {
+          "dynamics": null,
+          "editable": true,
+          "key": "tree_density_range",
+          "note": "автоматически",
+          "profile": {
+            "class": "C",
+            "parameter_id": "П-13",
+            "projection": "tree_density_range"
+          },
+          "rule": "derived",
+          "transform": {
+            "op": "identity",
+            "params": {}
+          },
+          "world": {
+            "asset": null,
+            "category": null,
+            "object_id": null
+          }
+        },
+        {
+          "dynamics": null,
+          "editable": true,
+          "key": "tree_height_range",
+          "note": "автоматически",
+          "profile": {
+            "class": "E",
+            "parameter_id": "П-62",
+            "projection": "tree_height_range"
+          },
+          "rule": "derived",
+          "transform": {
+            "op": "identity",
+            "params": {}
+          },
+          "world": {
+            "asset": null,
+            "category": null,
+            "object_id": null
+          }
+        },
+        {
+          "dynamics": null,
+          "editable": true,
+          "key": "tree_height_range.2",
+          "note": "не сопоставлено",
+          "profile": {
+            "class": "C",
+            "parameter_id": "П-13",
+            "projection": "tree_height_range"
+          },
+          "rule": "manual",
+          "transform": null,
+          "world": {
+            "asset": null,
+            "category": null,
+            "object_id": null
+          }
+        },
+        {
+          "dynamics": null,
+          "editable": true,
+          "key": "tree_pipeline_intersection_cases",
+          "note": "автоматически",
+          "profile": {
+            "class": "C",
+            "parameter_id": "П-13",
+            "projection": "tree_pipeline_intersection_cases"
+          },
+          "rule": "derived",
+          "transform": {
+            "op": "identity",
+            "params": {}
+          },
+          "world": {
+            "asset": null,
+            "category": null,
+            "object_id": null
+          }
+        },
+        {
+          "dynamics": null,
+          "editable": true,
+          "key": "u_min",
+          "note": "автоматически",
+          "profile": {
+            "class": "M",
+            "parameter_id": "П-66",
+            "projection": "u_min"
+          },
+          "rule": "derived",
+          "transform": {
+            "op": "identity",
+            "params": {}
+          },
+          "world": {
+            "asset": null,
+            "category": null,
+            "object_id": null
+          }
+        },
+        {
+          "dynamics": null,
+          "editable": true,
+          "key": "water_bodies_count",
+          "note": "автоматически",
+          "profile": {
+            "class": "C",
+            "parameter_id": "П-09",
+            "projection": "water_bodies_count"
+          },
+          "rule": "derived",
+          "transform": {
+            "op": "identity",
+            "params": {}
+          },
+          "world": {
+            "asset": null,
+            "category": null,
+            "object_id": null
+          }
+        },
+        {
+          "dynamics": null,
+          "editable": true,
+          "key": "water_body_shape_complexity",
+          "note": "автоматически",
+          "profile": {
+            "class": "C",
+            "parameter_id": "П-09",
+            "projection": "water_body_shape_complexity"
+          },
+          "rule": "derived",
+          "transform": {
+            "op": "identity",
+            "params": {}
+          },
+          "world": {
+            "asset": null,
+            "category": null,
+            "object_id": null
+          }
+        },
+        {
+          "dynamics": null,
+          "editable": true,
+          "key": "wind_gust_model",
+          "note": "автоматически",
+          "profile": {
+            "class": "E",
+            "parameter_id": "П-58",
+            "projection": "wind_gust_model"
+          },
+          "rule": "derived",
+          "transform": {
+            "op": "identity",
+            "params": {}
+          },
+          "world": {
+            "asset": null,
+            "category": null,
+            "object_id": null
+          }
+        },
+        {
+          "dynamics": null,
+          "editable": true,
+          "key": "wind_speed_range",
+          "note": "автоматически",
+          "profile": {
+            "class": "E",
+            "parameter_id": "П-58",
+            "projection": "wind_speed_range"
+          },
+          "rule": "derived",
+          "transform": {
+            "op": "identity",
+            "params": {}
+          },
+          "world": {
+            "asset": null,
+            "category": null,
+            "object_id": null
+          }
+        },
+        {
+          "dynamics": null,
+          "editable": true,
+          "key": "z_max",
+          "note": "автоматически",
+          "profile": {
+            "class": "M",
+            "parameter_id": "П-37",
+            "projection": "z_max"
+          },
+          "rule": "derived",
+          "transform": {
+            "op": "identity",
+            "params": {}
+          },
+          "world": {
+            "asset": null,
+            "category": null,
+            "object_id": null
+          }
+        },
+        {
+          "dynamics": null,
+          "editable": true,
+          "key": "zone_partition_count",
+          "note": "автоматически",
+          "profile": {
+            "class": "C",
+            "parameter_id": "П-10",
+            "projection": "zone_partition_count"
+          },
+          "rule": "derived",
+          "transform": {
+            "op": "identity",
+            "params": {}
+          },
+          "world": {
+            "asset": null,
+            "category": null,
+            "object_id": null
+          }
+        },
+        {
+          "dynamics": null,
+          "editable": true,
+          "key": "zone_partition_count.2",
+          "note": "не сопоставлено",
+          "profile": {
+            "class": "C",
+            "parameter_id": "П-07",
+            "projection": "zone_partition_count"
+          },
+          "rule": "manual",
+          "transform": null,
+          "world": {
+            "asset": null,
+            "category": null,
+            "object_id": null
+          }
+        },
+        {
+          "dynamics": null,
+          "editable": true,
+          "key": "zone_rectangularness_range",
+          "note": "автоматически",
+          "profile": {
+            "class": "C",
+            "parameter_id": "П-11",
+            "projection": "zone_rectangularness_range"
+          },
+          "rule": "derived",
+          "transform": {
+            "op": "identity",
+            "params": {}
+          },
+          "world": {
+            "asset": null,
+            "category": null,
+            "object_id": null
+          }
+        },
+        {
+          "dynamics": null,
+          "editable": true,
+          "key": "zone_rectangularness_range.2",
+          "note": "не сопоставлено",
+          "profile": {
+            "class": "C",
+            "parameter_id": "П-07",
+            "projection": "zone_rectangularness_range"
+          },
+          "rule": "manual",
+          "transform": null,
+          "world": {
+            "asset": null,
+            "category": null,
+            "object_id": null
+          }
+        },
+        {
+          "dynamics": null,
+          "editable": true,
+          "key": "new.key",
+          "note": "не сопоставлено",
+          "profile": {
+            "class": null,
+            "parameter_id": null,
+            "projection": null
+          },
+          "rule": "manual",
+          "transform": null,
+          "world": {
+            "asset": null,
+            "category": null,
+            "object_id": null
+          }
+        }
+      ],
+      "extra": {},
+      "rules": [],
+      "source_profile_hash": "sha256:f126bda6a6626dfcd09a29f61c1f5a9a1d3cc27c8294b1598b1acb19b98eca77",
+      "territory_id": "T-02"
+    },
+    {
+      "entries": [
+        {
+          "dynamics": null,
+          "editable": true,
+          "key": "anomaly_injection_profile",
+          "note": "автоматически",
+          "profile": {
+            "class": "E",
+            "parameter_id": "П-39",
+            "projection": "anomaly_injection_profile"
+          },
+          "rule": "derived",
+          "transform": {
+            "op": "identity",
+            "params": {}
+          },
+          "world": {
+            "asset": null,
+            "category": null,
+            "object_id": null
+          }
+        },
+        {
+          "dynamics": null,
+          "editable": true,
+          "key": "asset_library_root",
+          "note": "автоматически",
+          "profile": {
+            "class": "C",
+            "parameter_id": "П-19",
+            "projection": "asset_library_root"
+          },
+          "rule": "derived",
+          "transform": {
+            "op": "identity",
+            "params": {}
+          },
+          "world": {
+            "asset": null,
+            "category": null,
+            "object_id": null
+          }
+        },
+        {
+          "dynamics": null,
+          "editable": true,
+          "key": "asset_library_root.2",
+          "note": "не сопоставлено",
+          "profile": {
+            "class": "C",
+            "parameter_id": "П-15",
+            "projection": "asset_library_root"
+          },
+          "rule": "manual",
+          "transform": null,
+          "world": {
+            "asset": null,
+            "category": null,
+            "object_id": null
+          }
+        },
+        {
+          "dynamics": null,
+          "editable": true,
+          "key": "backend_coordination_mode",
+          "note": "автоматически",
+          "profile": {
+            "class": "M",
+            "parameter_id": "П-27",
+            "projection": "backend_coordination_mode"
+          },
+          "rule": "derived",
+          "transform": {
+            "op": "identity",
+            "params": {}
+          },
+          "world": {
+            "asset": null,
+            "category": null,
+            "object_id": null
+          }
+        },
+        {
+          "dynamics": null,
+          "editable": true,
+          "key": "base_station_count",
+          "note": "автоматически",
+          "profile": {
+            "class": "E",
+            "parameter_id": "П-49",
+            "projection": "base_station_count"
+          },
+          "rule": "derived",
+          "transform": {
+            "op": "identity",
+            "params": {}
+          },
+          "world": {
+            "asset": null,
+            "category": null,
+            "object_id": null
+          }
+        },
+        {
+          "dynamics": null,
+          "editable": true,
+          "key": "building_floors_range",
+          "note": "автоматически",
+          "profile": {
+            "class": "C",
+            "parameter_id": "П-14",
+            "projection": "building_floors_range"
+          },
+          "rule": "derived",
+          "transform": {
+            "op": "identity",
+            "params": {}
+          },
+          "world": {
+            "asset": null,
+            "category": null,
+            "object_id": null
+          }
+        },
+        {
+          "dynamics": null,
+          "editable": true,
+          "key": "building_footprint_rectangularness",
+          "note": "автоматически",
+          "profile": {
+            "class": "C",
+            "parameter_id": "П-14",
+            "projection": "building_footprint_rectangularness"
+          },
+          "rule": "derived",
+          "transform": {
+            "op": "identity",
+            "params": {}
+          },
+          "world": {
+            "asset": null,
+            "category": null,
+            "object_id": null
+          }
+        },
+        {
+          "dynamics": null,
+          "editable": true,
+          "key": "buildings_per_zone_range",
+          "note": "автоматически",
+          "profile": {
+            "class": "C",
+            "parameter_id": "П-14",
+            "projection": "buildings_per_zone_range"
+          },
+          "rule": "derived",
+          "transform": {
+            "op": "identity",
+            "params": {}
+          },
+          "world": {
+            "asset": null,
+            "category": null,
+            "object_id": null
+          }
+        },
+        {
+          "dynamics": null,
+          "editable": true,
+          "key": "cable_channels_count_range",
+          "note": "автоматически",
+          "profile": {
+            "class": "C",
+            "parameter_id": "П-12",
+            "projection": "cable_channels_count_range"
+          },
+          "rule": "derived",
+          "transform": {
+            "op": "identity",
+            "params": {}
+          },
+          "world": {
+            "asset": null,
+            "category": null,
+            "object_id": null
+          }
+        },
+        {
+          "dynamics": null,
+          "editable": true,
+          "key": "charging_station_count",
+          "note": "автоматически",
+          "profile": {
+            "class": "C",
+            "parameter_id": "П-54",
+            "projection": "charging_station_count"
+          },
+          "rule": "derived",
+          "transform": {
+            "op": "identity",
+            "params": {}
+          },
+          "world": {
+            "asset": null,
+            "category": null,
+            "object_id": null
+          }
+        },
+        {
+          "dynamics": null,
+          "editable": true,
+          "key": "cloudiness_range",
+          "note": "автоматически",
+          "profile": {
+            "class": "E",
+            "parameter_id": "П-60",
+            "projection": "cloudiness_range"
+          },
+          "rule": "derived",
+          "transform": {
+            "op": "identity",
+            "params": {}
+          },
+          "world": {
+            "asset": null,
+            "category": null,
+            "object_id": null
+          }
+        },
+        {
+          "dynamics": null,
+          "editable": true,
+          "key": "comm_link_profile",
+          "note": "автоматически",
+          "profile": {
+            "class": "E",
+            "parameter_id": "П-53",
+            "projection": "comm_link_profile"
+          },
+          "rule": "derived",
+          "transform": {
+            "op": "identity",
+            "params": {}
+          },
+          "world": {
+            "asset": null,
+            "category": null,
+            "object_id": null
+          }
+        },
+        {
+          "dynamics": null,
+          "editable": true,
+          "key": "comm_shadow_zones",
+          "note": "автоматически",
+          "profile": {
+            "class": "C",
+            "parameter_id": "П-55",
+            "projection": "comm_shadow_zones"
+          },
+          "rule": "derived",
+          "transform": {
+            "op": "identity",
+            "params": {}
+          },
+          "world": {
+            "asset": null,
+            "category": null,
+            "object_id": null
+          }
+        },
+        {
+          "dynamics": null,
+          "editable": true,
+          "key": "comm_windows",
+          "note": "автоматически",
+          "profile": {
+            "class": "M",
+            "parameter_id": "П-72",
+            "projection": "comm_windows"
+          },
+          "rule": "derived",
+          "transform": {
+            "op": "identity",
+            "params": {}
+          },
+          "world": {
+            "asset": null,
+            "category": null,
+            "object_id": null
+          }
+        },
+        {
+          "dynamics": null,
+          "editable": true,
+          "key": "constraints_geofence",
+          "note": "автоматически",
+          "profile": {
+            "class": "M",
+            "parameter_id": "П-37",
+            "projection": "constraints_geofence"
+          },
+          "rule": "derived",
+          "transform": {
+            "op": "identity",
+            "params": {}
+          },
+          "world": {
+            "asset": null,
+            "category": null,
+            "object_id": null
+          }
+        },
+        {
+          "dynamics": null,
+          "editable": true,
+          "key": "corporate_integration_enabled",
+          "note": "автоматически",
+          "profile": {
+            "class": "M",
+            "parameter_id": "П-05",
+            "projection": "corporate_integration_enabled"
+          },
+          "rule": "derived",
+          "transform": {
+            "op": "identity",
+            "params": {}
+          },
+          "world": {
+            "asset": null,
+            "category": null,
+            "object_id": null
+          }
+        },
+        {
+          "dynamics": null,
+          "editable": true,
+          "key": "custom_assets_enabled",
+          "note": "автоматически",
+          "profile": {
+            "class": "M",
+            "parameter_id": "П-46",
+            "projection": "custom_assets_enabled"
+          },
+          "rule": "derived",
+          "transform": {
+            "op": "identity",
+            "params": {}
+          },
+          "world": {
+            "asset": null,
+            "category": null,
+            "object_id": null
+          }
+        },
+        {
+          "dynamics": null,
+          "editable": true,
+          "key": "custom_assets_enabled.2",
+          "note": "не сопоставлено",
+          "profile": {
+            "class": "C",
+            "parameter_id": "П-19",
+            "projection": "custom_assets_enabled"
+          },
+          "rule": "manual",
+          "transform": null,
+          "world": {
+            "asset": null,
+            "category": null,
+            "object_id": null
+          }
+        },
+        {
+          "dynamics": null,
+          "editable": true,
+          "key": "custom_assets_enabled.3",
+          "note": "не сопоставлено",
+          "profile": {
+            "class": "C",
+            "parameter_id": "П-25",
+            "projection": "custom_assets_enabled"
+          },
+          "rule": "manual",
+          "transform": null,
+          "world": {
+            "asset": null,
+            "category": null,
+            "object_id": null
+          }
+        },
+        {
+          "dynamics": null,
+          "editable": true,
+          "key": "custom_assets_enabled.4",
+          "note": "не сопоставлено",
+          "profile": {
+            "class": "C",
+            "parameter_id": "П-41",
+            "projection": "custom_assets_enabled"
+          },
+          "rule": "manual",
+          "transform": null,
+          "world": {
+            "asset": null,
+            "category": null,
+            "object_id": null
+          }
+        },
+        {
+          "dynamics": null,
+          "editable": true,
+          "key": "drone_model_type",
+          "note": "автоматически",
+          "profile": {
+            "class": "E",
+            "parameter_id": "П-49",
+            "projection": "drone_model_type"
+          },
+          "rule": "derived",
+          "transform": {
+            "op": "identity",
+            "params": {}
+          },
+          "world": {
+            "asset": null,
+            "category": null,
+            "object_id": null
+          }
+        },
+        {
+          "dynamics": null,
+          "editable": true,
+          "key": "edo_endpoint",
+          "note": "автоматически",
+          "profile": {
+            "class": "M",
+            "parameter_id": "П-43",
+            "projection": "edo_endpoint"
+          },
+          "rule": "derived",
+          "transform": {
+            "op": "identity",
+            "params": {}
+          },
+          "world": {
+            "asset": null,
+            "category": null,
+            "object_id": null
+          }
+        },
+        {
+          "dynamics": null,
+          "editable": true,
+          "key": "equipment_class_weights",
+          "note": "автоматически",
+          "profile": {
+            "class": "C",
+            "parameter_id": "П-20",
+            "projection": "equipment_class_weights"
+          },
+          "rule": "derived",
+          "transform": {
+            "op": "identity",
+            "params": {}
+          },
+          "world": {
+            "asset": null,
+            "category": null,
+            "object_id": null
+          }
+        },
+        {
+          "dynamics": null,
+          "editable": true,
+          "key": "equipment_class_weights.2",
+          "note": "не сопоставлено",
+          "profile": {
+            "class": "E",
+            "parameter_id": "П-03",
+            "projection": "equipment_class_weights"
+          },
+          "rule": "manual",
+          "transform": null,
+          "world": {
+            "asset": null,
+            "category": null,
+            "object_id": null
+          }
+        },
+        {
+          "dynamics": null,
+          "editable": true,
+          "key": "equipment_class_weights.3",
+          "note": "не сопоставлено",
+          "profile": {
+            "class": "C",
+            "parameter_id": "П-10",
+            "projection": "equipment_class_weights"
+          },
+          "rule": "manual",
+          "transform": null,
+          "world": {
+            "asset": null,
+            "category": null,
+            "object_id": null
+          }
+        },
+        {
+          "dynamics": null,
+          "editable": true,
+          "key": "equipment_height_range",
+          "note": "автоматически",
+          "profile": {
+            "class": "C",
+            "parameter_id": "П-16",
+            "projection": "equipment_height_range"
+          },
+          "rule": "derived",
+          "transform": {
+            "op": "identity",
+            "params": {}
+          },
+          "world": {
+            "asset": null,
+            "category": null,
+            "object_id": null
+          }
+        },
+        {
+          "dynamics": null,
+          "editable": true,
+          "key": "fixed_step_size",
+          "note": "автоматически",
+          "profile": {
+            "class": "E",
+            "parameter_id": "П-22",
+            "projection": "fixed_step_size"
+          },
+          "rule": "derived",
+          "transform": {
+            "op": "identity",
+            "params": {}
+          },
+          "world": {
+            "asset": null,
+            "category": null,
+            "object_id": null
+          }
+        },
+        {
+          "dynamics": null,
+          "editable": true,
+          "key": "geo_polygon_points",
+          "note": "автоматически",
+          "profile": {
+            "class": "C",
+            "parameter_id": "П-06",
+            "projection": "geo_polygon_points"
+          },
+          "rule": "derived",
+          "transform": {
+            "op": "identity",
+            "params": {}
+          },
+          "world": {
+            "asset": null,
+            "category": null,
+            "object_id": null
+          }
+        },
+        {
+          "dynamics": null,
+          "editable": true,
+          "key": "humidity_range",
+          "note": "автоматически",
+          "profile": {
+            "class": "E",
+            "parameter_id": "П-57",
+            "projection": "humidity_range"
+          },
+          "rule": "derived",
+          "transform": {
+            "op": "identity",
+            "params": {}
+          },
+          "world": {
+            "asset": null,
+            "category": null,
+            "object_id": null
+          }
+        },
+        {
+          "dynamics": null,
+          "editable": true,
+          "key": "indoor_equipment_count_range",
+          "note": "автоматически",
+          "profile": {
+            "class": "C",
+            "parameter_id": "П-15",
+            "projection": "indoor_equipment_count_range"
+          },
+          "rule": "derived",
+          "transform": {
+            "op": "identity",
+            "params": {}
+          },
+          "world": {
+            "asset": null,
+            "category": null,
+            "object_id": null
+          }
+        },
+        {
+          "dynamics": null,
+          "editable": true,
+          "key": "industrial_protocol",
+          "note": "автоматически",
+          "profile": {
+            "class": "M",
+            "parameter_id": "П-44",
+            "projection": "industrial_protocol"
+          },
+          "rule": "derived",
+          "transform": {
+            "op": "identity",
+            "params": {}
+          },
+          "world": {
+            "asset": null,
+            "category": null,
+            "object_id": null
+          }
+        },
+        {
+          "dynamics": null,
+          "editable": true,
+          "key": "jitter_range_ms",
+          "note": "автоматически",
+          "profile": {
+            "class": "E",
+            "parameter_id": "П-63",
+            "projection": "jitter_range_ms"
+          },
+          "rule": "derived",
+          "transform": {
+            "op": "identity",
+            "params": {}
+          },
+          "world": {
+            "asset": null,
+            "category": null,
+            "object_id": null
+          }
+        },
+        {
+          "dynamics": null,
+          "editable": true,
+          "key": "jitter_range_ms.2",
+          "note": "не сопоставлено",
+          "profile": {
+            "class": "E",
+            "parameter_id": "П-53",
+            "projection": "jitter_range_ms"
+          },
+          "rule": "manual",
+          "transform": null,
+          "world": {
+            "asset": null,
+            "category": null,
+            "object_id": null
+          }
+        },
+        {
+          "dynamics": null,
+          "editable": true,
+          "key": "latency_range_ms",
+          "note": "автоматически",
+          "profile": {
+            "class": "E",
+            "parameter_id": "П-53",
+            "projection": "latency_range_ms"
+          },
+          "rule": "derived",
+          "transform": {
+            "op": "identity",
+            "params": {}
+          },
+          "world": {
+            "asset": null,
+            "category": null,
+            "object_id": null
+          }
+        },
+        {
+          "dynamics": null,
+          "editable": true,
+          "key": "latitude",
+          "note": "автоматически",
+          "profile": {
+            "class": "E",
+            "parameter_id": "П-59",
+            "projection": "latitude"
+          },
+          "rule": "derived",
+          "transform": {
+            "op": "identity",
+            "params": {}
+          },
+          "world": {
+            "asset": null,
+            "category": null,
+            "object_id": null
+          }
+        },
+        {
+          "dynamics": null,
+          "editable": true,
+          "key": "longitude",
+          "note": "автоматически",
+          "profile": {
+            "class": "E",
+            "parameter_id": "П-59",
+            "projection": "longitude"
+          },
+          "rule": "derived",
+          "transform": {
+            "op": "identity",
+            "params": {}
+          },
+          "world": {
+            "asset": null,
+            "category": null,
+            "object_id": null
+          }
+        },
+        {
+          "dynamics": null,
+          "editable": true,
+          "key": "magistral_density_range",
+          "note": "автоматически",
+          "profile": {
+            "class": "C",
+            "parameter_id": "П-12",
+            "projection": "magistral_density_range"
+          },
+          "rule": "derived",
+          "transform": {
+            "op": "identity",
+            "params": {}
+          },
+          "world": {
+            "asset": null,
+            "category": null,
+            "object_id": null
+          }
+        },
+        {
+          "dynamics": null,
+          "editable": true,
+          "key": "magistral_density_range.2",
+          "note": "не сопоставлено",
+          "profile": {
+            "class": "E",
+            "parameter_id": "П-03",
+            "projection": "magistral_density_range"
+          },
+          "rule": "manual",
+          "transform": null,
+          "world": {
+            "asset": null,
+            "category": null,
+            "object_id": null
+          }
+        },
+        {
+          "dynamics": null,
+          "editable": true,
+          "key": "mission_approval_mode",
+          "note": "автоматически",
+          "profile": {
+            "class": "M",
+            "parameter_id": "П-27",
+            "projection": "mission_approval_mode"
+          },
+          "rule": "derived",
+          "transform": {
+            "op": "identity",
+            "params": {}
+          },
+          "world": {
+            "asset": null,
+            "category": null,
+            "object_id": null
+          }
+        },
+        {
+          "dynamics": null,
+          "editable": true,
+          "key": "object_anomalies_count_range",
+          "note": "автоматически",
+          "profile": {
+            "class": "E",
+            "parameter_id": "П-23",
+            "projection": "object_anomalies_count_range"
+          },
+          "rule": "derived",
+          "transform": {
+            "op": "identity",
+            "params": {}
+          },
+          "world": {
+            "asset": null,
+            "category": null,
+            "object_id": null
+          }
+        },
+        {
+          "dynamics": null,
+          "editable": true,
+          "key": "object_anomalies_count_range.2",
+          "note": "не сопоставлено",
+          "profile": {
+            "class": "E",
+            "parameter_id": "П-18",
+            "projection": "object_anomalies_count_range"
+          },
+          "rule": "manual",
+          "transform": null,
+          "world": {
+            "asset": null,
+            "category": null,
+            "object_id": null
+          }
+        },
+        {
+          "dynamics": null,
+          "editable": true,
+          "key": "object_anomalies_count_range.3",
+          "note": "не сопоставлено",
+          "profile": {
+            "class": "E",
+            "parameter_id": "П-22",
+            "projection": "object_anomalies_count_range"
+          },
+          "rule": "manual",
+          "transform": null,
+          "world": {
+            "asset": null,
+            "category": null,
+            "object_id": null
+          }
+        },
+        {
+          "dynamics": null,
+          "editable": true,
+          "key": "outdoor_equipment_count_range",
+          "note": "автоматически",
+          "profile": {
+            "class": "C",
+            "parameter_id": "П-15",
+            "projection": "outdoor_equipment_count_range"
+          },
+          "rule": "derived",
+          "transform": {
+            "op": "identity",
+            "params": {}
+          },
+          "world": {
+            "asset": null,
+            "category": null,
+            "object_id": null
+          }
+        },
+        {
+          "dynamics": null,
+          "editable": true,
+          "key": "packet_loss_range",
+          "note": "автоматически",
+          "profile": {
+            "class": "E",
+            "parameter_id": "П-63",
+            "projection": "packet_loss_range"
+          },
+          "rule": "derived",
+          "transform": {
+            "op": "identity",
+            "params": {}
+          },
+          "world": {
+            "asset": null,
+            "category": null,
+            "object_id": null
+          }
+        },
+        {
+          "dynamics": null,
+          "editable": true,
+          "key": "packet_loss_range.2",
+          "note": "не сопоставлено",
+          "profile": {
+            "class": "M",
+            "parameter_id": "П-40",
+            "projection": "packet_loss_range"
+          },
+          "rule": "manual",
+          "transform": null,
+          "world": {
+            "asset": null,
+            "category": null,
+            "object_id": null
+          }
+        },
+        {
+          "dynamics": null,
+          "editable": true,
+          "key": "packet_loss_range.3",
+          "note": "не сопоставлено",
+          "profile": {
+            "class": "E",
+            "parameter_id": "П-53",
+            "projection": "packet_loss_range"
+          },
+          "rule": "manual",
+          "transform": null,
+          "world": {
+            "asset": null,
+            "category": null,
+            "object_id": null
+          }
+        },
+        {
+          "dynamics": null,
+          "editable": true,
+          "key": "pipeline_channels_count_range",
+          "note": "автоматически",
+          "profile": {
+            "class": "C",
+            "parameter_id": "П-12",
+            "projection": "pipeline_channels_count_range"
+          },
+          "rule": "derived",
+          "transform": {
+            "op": "identity",
+            "params": {}
+          },
+          "world": {
+            "asset": null,
+            "category": null,
+            "object_id": null
+          }
+        },
+        {
+          "dynamics": null,
+          "editable": true,
+          "key": "precipitation_rate_range",
+          "note": "автоматически",
+          "profile": {
+            "class": "E",
+            "parameter_id": "П-60",
+            "projection": "precipitation_rate_range"
+          },
+          "rule": "derived",
+          "transform": {
+            "op": "identity",
+            "params": {}
+          },
+          "world": {
+            "asset": null,
+            "category": null,
+            "object_id": null
+          }
+        },
+        {
+          "dynamics": null,
+          "editable": true,
+          "key": "precipitation_rate_range.2",
+          "note": "не сопоставлено",
+          "profile": {
+            "class": "E",
+            "parameter_id": "П-57",
+            "projection": "precipitation_rate_range"
+          },
+          "rule": "manual",
+          "transform": null,
+          "world": {
+            "asset": null,
+            "category": null,
+            "object_id": null
+          }
+        },
+        {
+          "dynamics": null,
+          "editable": true,
+          "key": "q_max",
+          "note": "автоматически",
+          "profile": {
+            "class": "M",
+            "parameter_id": "П-66",
+            "projection": "Q_max"
+          },
+          "rule": "derived",
+          "transform": {
+            "op": "identity",
+            "params": {}
+          },
+          "world": {
+            "asset": null,
+            "category": null,
+            "object_id": null
+          }
+        },
+        {
+          "dynamics": null,
+          "editable": true,
+          "key": "report_template_id",
+          "note": "автоматически",
+          "profile": {
+            "class": "M",
+            "parameter_id": "П-30",
+            "projection": "report_template_id"
+          },
+          "rule": "derived",
+          "transform": {
+            "op": "identity",
+            "params": {}
+          },
+          "world": {
+            "asset": null,
+            "category": null,
+            "object_id": null
+          }
+        },
+        {
+          "dynamics": null,
+          "editable": true,
+          "key": "service_zone_margin_range",
+          "note": "автоматически",
+          "profile": {
+            "class": "C",
+            "parameter_id": "П-16",
+            "projection": "service_zone_margin_range"
+          },
+          "rule": "derived",
+          "transform": {
+            "op": "identity",
+            "params": {}
+          },
+          "world": {
+            "asset": null,
+            "category": null,
+            "object_id": null
+          }
+        },
+        {
+          "dynamics": null,
+          "editable": true,
+          "key": "sim_end_utc",
+          "note": "автоматически",
+          "profile": {
+            "class": "E",
+            "parameter_id": "П-04",
+            "projection": "sim_end_utc"
+          },
+          "rule": "derived",
+          "transform": {
+            "op": "identity",
+            "params": {}
+          },
+          "world": {
+            "asset": null,
+            "category": null,
+            "object_id": null
+          }
+        },
+        {
+          "dynamics": null,
+          "editable": true,
+          "key": "sim_start_utc",
+          "note": "автоматически",
+          "profile": {
+            "class": "E",
+            "parameter_id": "П-24",
+            "projection": "sim_start_utc"
+          },
+          "rule": "derived",
+          "transform": {
+            "op": "identity",
+            "params": {}
+          },
+          "world": {
+            "asset": null,
+            "category": null,
+            "object_id": null
+          }
+        },
+        {
+          "dynamics": null,
+          "editable": true,
+          "key": "sim_start_utc.2",
+          "note": "не сопоставлено",
+          "profile": {
+            "class": "E",
+            "parameter_id": "П-04",
+            "projection": "sim_start_utc"
+          },
+          "rule": "manual",
+          "transform": null,
+          "world": {
+            "asset": null,
+            "category": null,
+            "object_id": null
+          }
+        },
+        {
+          "dynamics": null,
+          "editable": true,
+          "key": "sim_time_scale",
+          "note": "автоматически",
+          "profile": {
+            "class": "E",
+            "parameter_id": "П-26",
+            "projection": "sim_time_scale"
+          },
+          "rule": "derived",
+          "transform": {
+            "op": "identity",
+            "params": {}
+          },
+          "world": {
+            "asset": null,
+            "category": null,
+            "object_id": null
+          }
+        },
+        {
+          "dynamics": null,
+          "editable": true,
+          "key": "sim_time_scale.2",
+          "note": "не сопоставлено",
+          "profile": {
+            "class": "E",
+            "parameter_id": "П-04",
+            "projection": "sim_time_scale"
+          },
+          "rule": "manual",
+          "transform": null,
+          "world": {
+            "asset": null,
+            "category": null,
+            "object_id": null
+          }
+        },
+        {
+          "dynamics": null,
+          "editable": true,
+          "key": "sun_moon_model",
+          "note": "автоматически",
+          "profile": {
+            "class": "E",
+            "parameter_id": "П-59",
+            "projection": "sun_moon_model"
+          },
+          "rule": "derived",
+          "transform": {
+            "op": "identity",
+            "params": {}
+          },
+          "world": {
+            "asset": null,
+            "category": null,
+            "object_id": null
+          }
+        },
+        {
+          "dynamics": null,
+          "editable": true,
+          "key": "swarm_size",
+          "note": "автоматически",
+          "profile": {
+            "class": "E",
+            "parameter_id": "П-69",
+            "projection": "swarm_size"
+          },
+          "rule": "derived",
+          "transform": {
+            "op": "identity",
+            "params": {}
+          },
+          "world": {
+            "asset": null,
+            "category": null,
+            "object_id": null
+          }
+        },
+        {
+          "dynamics": null,
+          "editable": true,
+          "key": "swarm_size.2",
+          "note": "не сопоставлено",
+          "profile": {
+            "class": "E",
+            "parameter_id": "П-26",
+            "projection": "swarm_size"
+          },
+          "rule": "manual",
+          "transform": null,
+          "world": {
+            "asset": null,
+            "category": null,
+            "object_id": null
+          }
+        },
+        {
+          "dynamics": null,
+          "editable": true,
+          "key": "swarm_size.3",
+          "note": "не сопоставлено",
+          "profile": {
+            "class": "E",
+            "parameter_id": "П-49",
+            "projection": "swarm_size"
+          },
+          "rule": "manual",
+          "transform": null,
+          "world": {
+            "asset": null,
+            "category": null,
+            "object_id": null
+          }
+        },
+        {
+          "dynamics": null,
+          "editable": true,
+          "key": "t_max",
+          "note": "автоматически",
+          "profile": {
+            "class": "M",
+            "parameter_id": "П-66",
+            "projection": "T_max"
+          },
+          "rule": "derived",
+          "transform": {
+            "op": "identity",
+            "params": {}
+          },
+          "world": {
+            "asset": null,
+            "category": null,
+            "object_id": null
+          }
+        },
+        {
+          "dynamics": null,
+          "editable": true,
+          "key": "tc_cmp_01",
+          "note": "автоматически",
+          "profile": {
+            "class": "E",
+            "parameter_id": "П-51",
+            "projection": "TC-CMP-01"
+          },
+          "rule": "derived",
+          "transform": {
+            "op": "identity",
+            "params": {}
+          },
+          "world": {
+            "asset": null,
+            "category": null,
+            "object_id": null
+          }
+        },
+        {
+          "dynamics": null,
+          "editable": true,
+          "key": "tc_cmp_02",
+          "note": "автоматически",
+          "profile": {
+            "class": "E",
+            "parameter_id": "П-51",
+            "projection": "TC-CMP-02"
+          },
+          "rule": "derived",
+          "transform": {
+            "op": "identity",
+            "params": {}
+          },
+          "world": {
+            "asset": null,
+            "category": null,
+            "object_id": null
+          }
+        },
+        {
+          "dynamics": null,
+          "editable": true,
+          "key": "tc_cmp_03",
+          "note": "автоматически",
+          "profile": {
+            "class": "E",
+            "parameter_id": "П-51",
+            "projection": "TC-CMP-03"
+          },
+          "rule": "derived",
+          "transform": {
+            "op": "identity",
+            "params": {}
+          },
+          "world": {
+            "asset": null,
+            "category": null,
+            "object_id": null
+          }
+        },
+        {
+          "dynamics": null,
+          "editable": true,
+          "key": "tc_cmp_04",
+          "note": "автоматически",
+          "profile": {
+            "class": "E",
+            "parameter_id": "П-51",
+            "projection": "TC-CMP-04"
+          },
+          "rule": "derived",
+          "transform": {
+            "op": "identity",
+            "params": {}
+          },
+          "world": {
+            "asset": null,
+            "category": null,
+            "object_id": null
+          }
+        },
+        {
+          "dynamics": null,
+          "editable": true,
+          "key": "tc_cmp_05",
+          "note": "автоматически",
+          "profile": {
+            "class": "E",
+            "parameter_id": "П-51",
+            "projection": "TC-CMP-05"
+          },
+          "rule": "derived",
+          "transform": {
+            "op": "identity",
+            "params": {}
+          },
+          "world": {
+            "asset": null,
+            "category": null,
+            "object_id": null
+          }
+        },
+        {
+          "dynamics": null,
+          "editable": true,
+          "key": "tc_cmp_06",
+          "note": "автоматически",
+          "profile": {
+            "class": "E",
+            "parameter_id": "П-51",
+            "projection": "TC-CMP-06"
+          },
+          "rule": "derived",
+          "transform": {
+            "op": "identity",
+            "params": {}
+          },
+          "world": {
+            "asset": null,
+            "category": null,
+            "object_id": null
+          }
+        },
+        {
+          "dynamics": null,
+          "editable": true,
+          "key": "tc_cmp_07",
+          "note": "автоматически",
+          "profile": {
+            "class": "E",
+            "parameter_id": "П-51",
+            "projection": "TC-CMP-07"
+          },
+          "rule": "derived",
+          "transform": {
+            "op": "identity",
+            "params": {}
+          },
+          "world": {
+            "asset": null,
+            "category": null,
+            "object_id": null
+          }
+        },
+        {
+          "dynamics": null,
+          "editable": true,
+          "key": "tc_cmp_08",
+          "note": "автоматически",
+          "profile": {
+            "class": "E",
+            "parameter_id": "П-51",
+            "projection": "TC-CMP-08"
+          },
+          "rule": "derived",
+          "transform": {
+            "op": "identity",
+            "params": {}
+          },
+          "world": {
+            "asset": null,
+            "category": null,
+            "object_id": null
+          }
+        },
+        {
+          "dynamics": null,
+          "editable": true,
+          "key": "tc_cmp_09",
+          "note": "автоматически",
+          "profile": {
+            "class": "E",
+            "parameter_id": "П-51",
+            "projection": "TC-CMP-09"
+          },
+          "rule": "derived",
+          "transform": {
+            "op": "identity",
+            "params": {}
+          },
+          "world": {
+            "asset": null,
+            "category": null,
+            "object_id": null
+          }
+        },
+        {
+          "dynamics": null,
+          "editable": true,
+          "key": "tc_dyn_01",
+          "note": "автоматически",
+          "profile": {
+            "class": "E",
+            "parameter_id": "П-50",
+            "projection": "TC-DYN-01"
+          },
+          "rule": "derived",
+          "transform": {
+            "op": "identity",
+            "params": {}
+          },
+          "world": {
+            "asset": null,
+            "category": null,
+            "object_id": null
+          }
+        },
+        {
+          "dynamics": null,
+          "editable": true,
+          "key": "tc_dyn_02",
+          "note": "автоматически",
+          "profile": {
+            "class": "E",
+            "parameter_id": "П-50",
+            "projection": "TC-DYN-02"
+          },
+          "rule": "derived",
+          "transform": {
+            "op": "identity",
+            "params": {}
+          },
+          "world": {
+            "asset": null,
+            "category": null,
+            "object_id": null
+          }
+        },
+        {
+          "dynamics": null,
+          "editable": true,
+          "key": "tc_dyn_03",
+          "note": "автоматически",
+          "profile": {
+            "class": "E",
+            "parameter_id": "П-50",
+            "projection": "TC-DYN-03"
+          },
+          "rule": "derived",
+          "transform": {
+            "op": "identity",
+            "params": {}
+          },
+          "world": {
+            "asset": null,
+            "category": null,
+            "object_id": null
+          }
+        },
+        {
+          "dynamics": null,
+          "editable": true,
+          "key": "tc_dyn_04",
+          "note": "автоматически",
+          "profile": {
+            "class": "E",
+            "parameter_id": "П-50",
+            "projection": "TC-DYN-04"
+          },
+          "rule": "derived",
+          "transform": {
+            "op": "identity",
+            "params": {}
+          },
+          "world": {
+            "asset": null,
+            "category": null,
+            "object_id": null
+          }
+        },
+        {
+          "dynamics": null,
+          "editable": true,
+          "key": "tc_dyn_05",
+          "note": "автоматически",
+          "profile": {
+            "class": "E",
+            "parameter_id": "П-50",
+            "projection": "TC-DYN-05"
+          },
+          "rule": "derived",
+          "transform": {
+            "op": "identity",
+            "params": {}
+          },
+          "world": {
+            "asset": null,
+            "category": null,
+            "object_id": null
+          }
+        },
+        {
+          "dynamics": null,
+          "editable": true,
+          "key": "tc_dyn_06",
+          "note": "автоматически",
+          "profile": {
+            "class": "E",
+            "parameter_id": "П-50",
+            "projection": "TC-DYN-06"
+          },
+          "rule": "derived",
+          "transform": {
+            "op": "identity",
+            "params": {}
+          },
+          "world": {
+            "asset": null,
+            "category": null,
+            "object_id": null
+          }
+        },
+        {
+          "dynamics": null,
+          "editable": true,
+          "key": "tc_dyn_07",
+          "note": "автоматически",
+          "profile": {
+            "class": "E",
+            "parameter_id": "П-50",
+            "projection": "TC-DYN-07"
+          },
+          "rule": "derived",
+          "transform": {
+            "op": "identity",
+            "params": {}
+          },
+          "world": {
+            "asset": null,
+            "category": null,
+            "object_id": null
+          }
+        },
+        {
+          "dynamics": null,
+          "editable": true,
+          "key": "tc_dyn_08",
+          "note": "автоматически",
+          "profile": {
+            "class": "E",
+            "parameter_id": "П-50",
+            "projection": "TC-DYN-08"
+          },
+          "rule": "derived",
+          "transform": {
+            "op": "identity",
+            "params": {}
+          },
+          "world": {
+            "asset": null,
+            "category": null,
+            "object_id": null
+          }
+        },
+        {
+          "dynamics": null,
+          "editable": true,
+          "key": "tc_dyn_09",
+          "note": "автоматически",
+          "profile": {
+            "class": "E",
+            "parameter_id": "П-50",
+            "projection": "TC-DYN-09"
+          },
+          "rule": "derived",
+          "transform": {
+            "op": "identity",
+            "params": {}
+          },
+          "world": {
+            "asset": null,
+            "category": null,
+            "object_id": null
+          }
+        },
+        {
+          "dynamics": null,
+          "editable": true,
+          "key": "tc_ene_01",
+          "note": "автоматически",
+          "profile": {
+            "class": "E",
+            "parameter_id": "П-52",
+            "projection": "TC-ENE-01"
+          },
+          "rule": "derived",
+          "transform": {
+            "op": "identity",
+            "params": {}
+          },
+          "world": {
+            "asset": null,
+            "category": null,
+            "object_id": null
+          }
+        },
+        {
+          "dynamics": null,
+          "editable": true,
+          "key": "tc_ene_02",
+          "note": "автоматически",
+          "profile": {
+            "class": "E",
+            "parameter_id": "П-52",
+            "projection": "TC-ENE-02"
+          },
+          "rule": "derived",
+          "transform": {
+            "op": "identity",
+            "params": {}
+          },
+          "world": {
+            "asset": null,
+            "category": null,
+            "object_id": null
+          }
+        },
+        {
+          "dynamics": null,
+          "editable": true,
+          "key": "tc_ene_03",
+          "note": "автоматически",
+          "profile": {
+            "class": "E",
+            "parameter_id": "П-52",
+            "projection": "TC-ENE-03"
+          },
+          "rule": "derived",
+          "transform": {
+            "op": "identity",
+            "params": {}
+          },
+          "world": {
+            "asset": null,
+            "category": null,
+            "object_id": null
+          }
+        },
+        {
+          "dynamics": null,
+          "editable": true,
+          "key": "tc_ene_04",
+          "note": "автоматически",
+          "profile": {
+            "class": "E",
+            "parameter_id": "П-52",
+            "projection": "TC-ENE-04"
+          },
+          "rule": "derived",
+          "transform": {
+            "op": "identity",
+            "params": {}
+          },
+          "world": {
+            "asset": null,
+            "category": null,
+            "object_id": null
+          }
+        },
+        {
+          "dynamics": null,
+          "editable": true,
+          "key": "tc_ene_05",
+          "note": "автоматически",
+          "profile": {
+            "class": "E",
+            "parameter_id": "П-52",
+            "projection": "TC-ENE-05"
+          },
+          "rule": "derived",
+          "transform": {
+            "op": "identity",
+            "params": {}
+          },
+          "world": {
+            "asset": null,
+            "category": null,
+            "object_id": null
+          }
+        },
+        {
+          "dynamics": null,
+          "editable": true,
+          "key": "tc_sen_01",
+          "note": "автоматически",
+          "profile": {
+            "class": "E",
+            "parameter_id": "П-51",
+            "projection": "TC-SEN-01"
+          },
+          "rule": "derived",
+          "transform": {
+            "op": "identity",
+            "params": {}
+          },
+          "world": {
+            "asset": null,
+            "category": null,
+            "object_id": null
+          }
+        },
+        {
+          "dynamics": null,
+          "editable": true,
+          "key": "tc_sen_01.2",
+          "note": "не сопоставлено",
+          "profile": {
+            "class": "E",
+            "parameter_id": "П-28",
+            "projection": "TC-SEN-01"
+          },
+          "rule": "manual",
+          "transform": null,
+          "world": {
+            "asset": null,
+            "category": null,
+            "object_id": null
+          }
+        },
+        {
+          "dynamics": null,
+          "editable": true,
+          "key": "tc_sen_01.3",
+          "note": "не сопоставлено",
+          "profile": {
+            "class": "E",
+            "parameter_id": "П-29",
+            "projection": "TC-SEN-01"
+          },
+          "rule": "manual",
+          "transform": null,
+          "world": {
+            "asset": null,
+            "category": null,
+            "object_id": null
+          }
+        },
+        {
+          "dynamics": null,
+          "editable": true,
+          "key": "tc_sen_02",
+          "note": "автоматически",
+          "profile": {
+            "class": "E",
+            "parameter_id": "П-51",
+            "projection": "TC-SEN-02"
+          },
+          "rule": "derived",
+          "transform": {
+            "op": "identity",
+            "params": {}
+          },
+          "world": {
+            "asset": null,
+            "category": null,
+            "object_id": null
+          }
+        },
+        {
+          "dynamics": null,
+          "editable": true,
+          "key": "tc_sen_02.2",
+          "note": "не сопоставлено",
+          "profile": {
+            "class": "E",
+            "parameter_id": "П-28",
+            "projection": "TC-SEN-02"
+          },
+          "rule": "manual",
+          "transform": null,
+          "world": {
+            "asset": null,
+            "category": null,
+            "object_id": null
+          }
+        },
+        {
+          "dynamics": null,
+          "editable": true,
+          "key": "tc_sen_03",
+          "note": "автоматически",
+          "profile": {
+            "class": "E",
+            "parameter_id": "П-51",
+            "projection": "TC-SEN-03"
+          },
+          "rule": "derived",
+          "transform": {
+            "op": "identity",
+            "params": {}
+          },
+          "world": {
+            "asset": null,
+            "category": null,
+            "object_id": null
+          }
+        },
+        {
+          "dynamics": null,
+          "editable": true,
+          "key": "tc_sen_03.2",
+          "note": "не сопоставлено",
+          "profile": {
+            "class": "E",
+            "parameter_id": "П-28",
+            "projection": "TC-SEN-03"
+          },
+          "rule": "manual",
+          "transform": null,
+          "world": {
+            "asset": null,
+            "category": null,
+            "object_id": null
+          }
+        },
+        {
+          "dynamics": null,
+          "editable": true,
+          "key": "tc_sen_03.3",
+          "note": "не сопоставлено",
+          "profile": {
+            "class": "E",
+            "parameter_id": "П-29",
+            "projection": "TC-SEN-03"
+          },
+          "rule": "manual",
+          "transform": null,
+          "world": {
+            "asset": null,
+            "category": null,
+            "object_id": null
+          }
+        },
+        {
+          "dynamics": null,
+          "editable": true,
+          "key": "tc_sen_04",
+          "note": "автоматически",
+          "profile": {
+            "class": "E",
+            "parameter_id": "П-51",
+            "projection": "TC-SEN-04"
+          },
+          "rule": "derived",
+          "transform": {
+            "op": "identity",
+            "params": {}
+          },
+          "world": {
+            "asset": null,
+            "category": null,
+            "object_id": null
+          }
+        },
+        {
+          "dynamics": null,
+          "editable": true,
+          "key": "tc_sen_05",
+          "note": "автоматически",
+          "profile": {
+            "class": "E",
+            "parameter_id": "П-51",
+            "projection": "TC-SEN-05"
+          },
+          "rule": "derived",
+          "transform": {
+            "op": "identity",
+            "params": {}
+          },
+          "world": {
+            "asset": null,
+            "category": null,
+            "object_id": null
+          }
+        },
+        {
+          "dynamics": null,
+          "editable": true,
+          "key": "tc_sen_06",
+          "note": "автоматически",
+          "profile": {
+            "class": "E",
+            "parameter_id": "П-51",
+            "projection": "TC-SEN-06"
+          },
+          "rule": "derived",
+          "transform": {
+            "op": "identity",
+            "params": {}
+          },
+          "world": {
+            "asset": null,
+            "category": null,
+            "object_id": null
+          }
+        },
+        {
+          "dynamics": null,
+          "editable": true,
+          "key": "tc_sen_07",
+          "note": "автоматически",
+          "profile": {
+            "class": "E",
+            "parameter_id": "П-51",
+            "projection": "TC-SEN-07"
+          },
+          "rule": "derived",
+          "transform": {
+            "op": "identity",
+            "params": {}
+          },
+          "world": {
+            "asset": null,
+            "category": null,
+            "object_id": null
+          }
+        },
+        {
+          "dynamics": null,
+          "editable": true,
+          "key": "technogenic_disasters_count_range",
+          "note": "автоматически",
+          "profile": {
+            "class": "E",
+            "parameter_id": "П-61",
+            "projection": "technogenic_disasters_count_range"
+          },
+          "rule": "derived",
+          "transform": {
+            "op": "identity",
+            "params": {}
+          },
+          "world": {
+            "asset": null,
+            "category": null,
+            "object_id": null
+          }
+        },
+        {
+          "dynamics": null,
+          "editable": true,
+          "key": "technogenic_intensity_vector",
+          "note": "автоматически",
+          "profile": {
+            "class": "E",
+            "parameter_id": "П-61",
+            "projection": "technogenic_intensity_vector"
+          },
+          "rule": "derived",
+          "transform": {
+            "op": "identity",
+            "params": {}
+          },
+          "world": {
+            "asset": null,
+            "category": null,
+            "object_id": null
+          }
+        },
+        {
+          "dynamics": null,
+          "editable": true,
+          "key": "technogenic_intensity_vector.2",
+          "note": "не сопоставлено",
+          "profile": {
+            "class": "E",
+            "parameter_id": "П-18",
+            "projection": "technogenic_intensity_vector"
+          },
+          "rule": "manual",
+          "transform": null,
+          "world": {
+            "asset": null,
+            "category": null,
+            "object_id": null
+          }
+        },
+        {
+          "dynamics": null,
+          "editable": true,
+          "key": "technogenic_intensity_vector.3",
+          "note": "не сопоставлено",
+          "profile": {
+            "class": "E",
+            "parameter_id": "П-21",
+            "projection": "technogenic_intensity_vector"
+          },
+          "rule": "manual",
+          "transform": null,
+          "world": {
+            "asset": null,
+            "category": null,
+            "object_id": null
+          }
+        },
+        {
+          "dynamics": null,
+          "editable": true,
+          "key": "technogenic_intensity_vector.4",
+          "note": "не сопоставлено",
+          "profile": {
+            "class": "E",
+            "parameter_id": "П-32",
+            "projection": "technogenic_intensity_vector"
+          },
+          "rule": "manual",
+          "transform": null,
+          "world": {
+            "asset": null,
+            "category": null,
+            "object_id": null
+          }
+        },
+        {
+          "dynamics": null,
+          "editable": true,
+          "key": "temperature_range",
+          "note": "автоматически",
+          "profile": {
+            "class": "E",
+            "parameter_id": "П-62",
+            "projection": "temperature_range"
+          },
+          "rule": "derived",
+          "transform": {
+            "op": "identity",
+            "params": {}
+          },
+          "world": {
+            "asset": null,
+            "category": null,
+            "object_id": null
+          }
+        },
+        {
+          "dynamics": null,
+          "editable": true,
+          "key": "temperature_range.2",
+          "note": "не сопоставлено",
+          "profile": {
+            "class": "E",
+            "parameter_id": "П-57",
+            "projection": "temperature_range"
+          },
+          "rule": "manual",
+          "transform": null,
+          "world": {
+            "asset": null,
+            "category": null,
+            "object_id": null
+          }
+        },
+        {
+          "dynamics": null,
+          "editable": true,
+          "key": "terrain_elevation_range",
+          "note": "автоматически",
+          "profile": {
+            "class": "E",
+            "parameter_id": "П-62",
+            "projection": "terrain_elevation_range"
+          },
+          "rule": "derived",
+          "transform": {
+            "op": "identity",
+            "params": {}
+          },
+          "world": {
+            "asset": null,
+            "category": null,
+            "object_id": null
+          }
+        },
+        {
+          "dynamics": null,
+          "editable": true,
+          "key": "terrain_elevation_range.2",
+          "note": "не сопоставлено",
+          "profile": {
+            "class": "C",
+            "parameter_id": "П-08",
+            "projection": "terrain_elevation_range"
+          },
+          "rule": "manual",
+          "transform": null,
+          "world": {
+            "asset": null,
+            "category": null,
+            "object_id": null
+          }
+        },
+        {
+          "dynamics": null,
+          "editable": true,
+          "key": "terrain_material_weights",
+          "note": "автоматически",
+          "profile": {
+            "class": "C",
+            "parameter_id": "П-11",
+            "projection": "terrain_material_weights"
+          },
+          "rule": "derived",
+          "transform": {
+            "op": "identity",
+            "params": {}
+          },
+          "world": {
+            "asset": null,
+            "category": null,
+            "object_id": null
+          }
+        },
+        {
+          "dynamics": null,
+          "editable": true,
+          "key": "terrain_seed",
+          "note": "автоматически",
+          "profile": {
+            "class": "C",
+            "parameter_id": "П-08",
+            "projection": "terrain_seed"
+          },
+          "rule": "derived",
+          "transform": {
+            "op": "identity",
+            "params": {}
+          },
+          "world": {
+            "asset": null,
+            "category": null,
+            "object_id": null
+          }
+        },
+        {
+          "dynamics": null,
+          "editable": true,
+          "key": "tree_density_range",
+          "note": "автоматически",
+          "profile": {
+            "class": "C",
+            "parameter_id": "П-13",
+            "projection": "tree_density_range"
+          },
+          "rule": "derived",
+          "transform": {
+            "op": "identity",
+            "params": {}
+          },
+          "world": {
+            "asset": null,
+            "category": null,
+            "object_id": null
+          }
+        },
+        {
+          "dynamics": null,
+          "editable": true,
+          "key": "tree_height_range",
+          "note": "автоматически",
+          "profile": {
+            "class": "E",
+            "parameter_id": "П-62",
+            "projection": "tree_height_range"
+          },
+          "rule": "derived",
+          "transform": {
+            "op": "identity",
+            "params": {}
+          },
+          "world": {
+            "asset": null,
+            "category": null,
+            "object_id": null
+          }
+        },
+        {
+          "dynamics": null,
+          "editable": true,
+          "key": "tree_height_range.2",
+          "note": "не сопоставлено",
+          "profile": {
+            "class": "C",
+            "parameter_id": "П-13",
+            "projection": "tree_height_range"
+          },
+          "rule": "manual",
+          "transform": null,
+          "world": {
+            "asset": null,
+            "category": null,
+            "object_id": null
+          }
+        },
+        {
+          "dynamics": null,
+          "editable": true,
+          "key": "tree_pipeline_intersection_cases",
+          "note": "автоматически",
+          "profile": {
+            "class": "C",
+            "parameter_id": "П-13",
+            "projection": "tree_pipeline_intersection_cases"
+          },
+          "rule": "derived",
+          "transform": {
+            "op": "identity",
+            "params": {}
+          },
+          "world": {
+            "asset": null,
+            "category": null,
+            "object_id": null
+          }
+        },
+        {
+          "dynamics": null,
+          "editable": true,
+          "key": "u_min",
+          "note": "автоматически",
+          "profile": {
+            "class": "M",
+            "parameter_id": "П-66",
+            "projection": "u_min"
+          },
+          "rule": "derived",
+          "transform": {
+            "op": "identity",
+            "params": {}
+          },
+          "world": {
+            "asset": null,
+            "category": null,
+            "object_id": null
+          }
+        },
+        {
+          "dynamics": null,
+          "editable": true,
+          "key": "water_bodies_count",
+          "note": "автоматически",
+          "profile": {
+            "class": "C",
+            "parameter_id": "П-09",
+            "projection": "water_bodies_count"
+          },
+          "rule": "derived",
+          "transform": {
+            "op": "identity",
+            "params": {}
+          },
+          "world": {
+            "asset": null,
+            "category": null,
+            "object_id": null
+          }
+        },
+        {
+          "dynamics": null,
+          "editable": true,
+          "key": "water_body_shape_complexity",
+          "note": "автоматически",
+          "profile": {
+            "class": "C",
+            "parameter_id": "П-09",
+            "projection": "water_body_shape_complexity"
+          },
+          "rule": "derived",
+          "transform": {
+            "op": "identity",
+            "params": {}
+          },
+          "world": {
+            "asset": null,
+            "category": null,
+            "object_id": null
+          }
+        },
+        {
+          "dynamics": null,
+          "editable": true,
+          "key": "wind_gust_model",
+          "note": "автоматически",
+          "profile": {
+            "class": "E",
+            "parameter_id": "П-58",
+            "projection": "wind_gust_model"
+          },
+          "rule": "derived",
+          "transform": {
+            "op": "identity",
+            "params": {}
+          },
+          "world": {
+            "asset": null,
+            "category": null,
+            "object_id": null
+          }
+        },
+        {
+          "dynamics": null,
+          "editable": true,
+          "key": "wind_speed_range",
+          "note": "автоматически",
+          "profile": {
+            "class": "E",
+            "parameter_id": "П-58",
+            "projection": "wind_speed_range"
+          },
+          "rule": "derived",
+          "transform": {
+            "op": "identity",
+            "params": {}
+          },
+          "world": {
+            "asset": null,
+            "category": null,
+            "object_id": null
+          }
+        },
+        {
+          "dynamics": null,
+          "editable": true,
+          "key": "z_max",
+          "note": "автоматически",
+          "profile": {
+            "class": "M",
+            "parameter_id": "П-37",
+            "projection": "z_max"
+          },
+          "rule": "derived",
+          "transform": {
+            "op": "identity",
+            "params": {}
+          },
+          "world": {
+            "asset": null,
+            "category": null,
+            "object_id": null
+          }
+        },
+        {
+          "dynamics": null,
+          "editable": true,
+          "key": "zone_partition_count",
+          "note": "автоматически",
+          "profile": {
+            "class": "C",
+            "parameter_id": "П-10",
+            "projection": "zone_partition_count"
+          },
+          "rule": "derived",
+          "transform": {
+            "op": "identity",
+            "params": {}
+          },
+          "world": {
+            "asset": null,
+            "category": null,
+            "object_id": null
+          }
+        },
+        {
+          "dynamics": null,
+          "editable": true,
+          "key": "zone_partition_count.2",
+          "note": "не сопоставлено",
+          "profile": {
+            "class": "C",
+            "parameter_id": "П-07",
+            "projection": "zone_partition_count"
+          },
+          "rule": "manual",
+          "transform": null,
+          "world": {
+            "asset": null,
+            "category": null,
+            "object_id": null
+          }
+        },
+        {
+          "dynamics": null,
+          "editable": true,
+          "key": "zone_rectangularness_range",
+          "note": "автоматически",
+          "profile": {
+            "class": "C",
+            "parameter_id": "П-11",
+            "projection": "zone_rectangularness_range"
+          },
+          "rule": "derived",
+          "transform": {
+            "op": "identity",
+            "params": {}
+          },
+          "world": {
+            "asset": null,
+            "category": null,
+            "object_id": null
+          }
+        },
+        {
+          "dynamics": null,
+          "editable": true,
+          "key": "zone_rectangularness_range.2",
+          "note": "не сопоставлено",
+          "profile": {
+            "class": "C",
+            "parameter_id": "П-07",
+            "projection": "zone_rectangularness_range"
+          },
+          "rule": "manual",
+          "transform": null,
+          "world": {
+            "asset": null,
+            "category": null,
+            "object_id": null
+          }
+        },
+        {
+          "dynamics": null,
+          "editable": true,
+          "key": "new.key",
+          "note": "не сопоставлено",
+          "profile": {
+            "class": null,
+            "parameter_id": null,
+            "projection": null
+          },
+          "rule": "manual",
+          "transform": null,
+          "world": {
+            "asset": null,
+            "category": null,
+            "object_id": null
+          }
+        }
+      ],
+      "extra": {},
+      "rules": [],
+      "source_profile_hash": "sha256:ed4f7d3c8a941db5588c16b15b3e76e0cb929ce42c63d89db2f2d4ff850806c3",
+      "territory_id": "T-03"
     }
   ]
 }

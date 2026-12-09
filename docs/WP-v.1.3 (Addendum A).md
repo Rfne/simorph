@@ -518,6 +518,9 @@
 | G18 | 2026-12-06 | Пройден: 1124 passed, 1 skipped; ruff/mypy без замечаний | — | — | Этап 18 закрыт, версия 0.19.0; вход этапа 19 открыт |
 | G19 | 2026-12-07 | Пройден: 1140 passed, 1 skipped; ruff/mypy без замечаний | — | — | Этап 19 закрыт, версия 0.20.0; вход этапа 20 открыт |
 | A18–19 | 2026-12-07 | Пройден: 1154 passed, 1 skipped; ruff/mypy без замечаний | — | 6 (P2) исправлены | Аудит этапов 18–19 закрыт, версия 0.21.0; вход этапа 20 открыт |
+| G20 | 2026-12-07 | Пройден: 1190 passed, 1 skipped; ruff/mypy без замечаний | — | — | Этап 20 закрыт, версия 0.22.0; вход этапа 21 открыт |
+| 0.23.0 | 2026-12-08 | Пройден: 1208 passed, 1 skipped; ruff/mypy без замечаний | — | 3 (P2) исправлены | Корректировки 0.23.0 закрыты; вход этапа 21 открыт |
+| 0.24.0 | 2026-12-08 | Пройден: 1235 passed, 1 skipped; ruff/mypy без замечаний | — | 3 (P1/P2) исправлены | Входной контент заказчика: реестр, мастер импорта, заказчик, территория |
 | G20 | — | — | — | — | — |
 | G21 | — | — | — | — | — |
 
@@ -1031,6 +1034,127 @@
 Проверки: `ruff check` и `ruff format --check` — 271 файл,
 `mypy --strict` — 173 файла, `pytest` — **1154 passed, 1 skipped**,
 `simorph version` → 0.21.0.
+
+#### G20: фактические проверки
+
+Стенд тот же: Python 3.13.7, Windows 10, `pytest`, UI — offscreen.
+Проверки идут через публичные функции (`render_definition_markdown`,
+`render_tree_markdown`, `check_export_location`) и CLI `main`, то есть
+тем же путём, что окно.
+
+- G20-01 — таблица: экспорт демо-определения содержит все 9 ключей,
+  шапка — 11 колонок, `|` в примечании экранируется и не сдвигает строку
+  (`test_table_has_eleven_columns_and_all_keys`,
+  `test_pipe_in_note_does_not_shift_columns`).
+- G20-02 — детерминизм: два экспорта одного определения побайтово равны;
+  абсолютных путей и времени в файле нет
+  (`test_two_exports_are_byte_equal`, `test_export_has_no_paths_or_time`,
+  `test_two_exports_are_byte_equal` в `tests/test_cli_iml.py`).
+- G20-03 — CLI: `iml export` и `iml validate` работают без GUI;
+  `--format outline`, `--out` и `--json` действуют, ошибка данных даёт
+  код 1 (`test_export_writes_default_file`, `test_export_outline_format`,
+  `test_validate_ok`, `test_validate_reports_broken_key`,
+  `test_missing_definition_is_data_error`).
+- G20-04 — NDA: экспорт NDA-определения вне защищённого каталога
+  запрещён и в CLI, и в окне; в защищённый каталог проходит
+  (`test_nda_export_needs_protected_root`,
+  `test_nda_export_to_protected_root`,
+  `test_export_nda_definition_is_refused_outside_root`).
+- G20-05 — полнота: множество путей листьев в `.md` совпадает с деревом,
+  `outline` и `table` дают один состав данных, профиль выгружается
+  без мира (`test_outline_contains_every_leaf_path`,
+  `test_outline_and_table_share_the_same_paths`,
+  `test_profile_tree_renders_without_world`,
+  `test_export_tree_markdown`, `test_export_tree_markdown_table`).
+
+Проверки: `ruff check` и `ruff format --check` — 280 файлов,
+`mypy --strict` — 179 файлов, `pytest` — **1190 passed, 1 skipped**,
+`simorph version` → 0.22.0.
+
+#### 0.23.0: фактические проверки
+
+Три замечания по работе с окном ИМ: выгрузка полной модели, блёклые
+подписи кнопок в тёмной теме и неподвижные границы колонок таблицы ключей.
+Проверки идут через публичные функции (`render_model_markdown`,
+`definition_summary`, `definition_hash`, CLI `main`) и через виджеты окна.
+
+- K23-01 — полная модель: `render_model_markdown` пишет шапку с `iml_id`,
+  `schema_version` и числом территорий, раздел на каждую территорию со
+  всеми её ключами и общую сводку; два экспорта побайтово равны
+  (`test_model_export_contains_every_territory_and_key`,
+  `test_model_export_header_has_document_identifiers`,
+  `test_model_summary_counts_all_territories`,
+  `test_model_export_is_deterministic`,
+  `test_model_outline_keeps_every_key`).
+- K23-02 — CLI и окно: `iml export` без `--territory` выгружает всю модель
+  (`territory_id` = null, `territories` — список), `--territory T-01`
+  сужает до одной территории, неизвестная территория — код 1; кнопка
+  «Экспорт всей ИМ…» пишет файл со всеми территориями
+  (`test_export_writes_default_file`, `test_export_territory_filter_keeps_old_scope`,
+  `test_export_unknown_territory_is_data_error`,
+  `test_export_model_writes_every_territory`,
+  `test_export_model_request_has_its_own_button`).
+- K23-03 — контраст темы: подпись выключенной кнопки не ниже 4.5:1
+  к фону кнопки в обеих темах (тёмная — 6.14:1, светлая — 4.76:1),
+  `Disabled/Text` больше не равен `PlaceholderText`, QSS описывает
+  `QPushButton`, `:hover`, `:pressed`, `:disabled`
+  (`test_disabled_button_text_is_readable`,
+  `test_disabled_text_is_not_muted`, `test_stylesheet_describes_button_states`,
+  `test_dark_stylesheet_uses_dark_button_colors`).
+- K23-04 — таблица ключей: заголовок в режиме `Interactive`,
+  `sectionsMovable()` истинно, стартовые ширины равны `COLUMN_WIDTHS`;
+  значения ячеек рисуются цветом `Text`, приглушён только статус
+  «не сопоставлено» (`test_key_table_columns_are_resizable`,
+  `test_table_shows_all_keys_with_status`).
+
+Проверки: `ruff check` и `ruff format --check` — 281 файл,
+`mypy --strict` — 179 файлов, `pytest` — **1208 passed, 1 skipped**,
+`simorph version` → 0.23.0.
+
+#### 0.24.0: фактические проверки
+
+Три замечания по работе с входным контентом заказчика: мастер импорта
+вместо диалога файла, привязка `read_iml_identity` к выбранной территории
+и перенос имени заказчика из реестра. Стенд: реестр
+`tatneft.json` (`customer-profile-registry/mock`, 11 профилей,
+59 записей `field_map`).
+
+- K24-01 — мастер импорта: «Импорт…» открывает диалог из трёх вкладок
+  («Файл», «Территории», «Выполнить»), принимает и профиль Симурфа,
+  и реестр, отмечает все территории по умолчанию и позволяет снять часть
+  (`test_wizard_starts_empty`, `test_wizard_loads_registry_and_marks_all`,
+  `test_wizard_selection_filters_territories`,
+  `test_wizard_reads_profile_format`, `test_wizard_reports_broken_file`).
+- K24-02 — реестр: `parse_registry` читает заказчика, профили и
+  `field_map`; `territory_from_registry` даёт 75 параметров с
+  упорядоченным диапазоном, `registry_to_section` нумерует территории;
+  битые записи не роняют разбор (`test_parse_registry_reads_customer_and_profiles`,
+  `test_territory_from_registry_maps_fields_to_parameters`,
+  `test_territory_range_from_registry_is_ordered`,
+  `test_parse_registry_keeps_bad_records_as_warnings`). На реальном
+  реестре: 11 территорий, 825 параметров, κ 462/825, κ+ 627/825,
+  неизвестных полей 0.
+- K24-03 — заказчик: `customer.to_section()` переносит имя,
+  `customer_id` и регион, остальное — в `extra`; в демо-проекте флажок
+  включён, в проекте со своим заказчиком — выключен; импорт через мастер
+  заменяет заказчика и добавляет территории
+  (`test_customer_section_carries_unknown_fields`,
+  `test_wizard_transfers_customer_from_registry`,
+  `test_wizard_keeps_real_customer_by_default`,
+  `test_wizard_import_transfers_customer`).
+- K24-04 — территория: выбор в списке окна «Профиль» пишется
+  в `ApplicationSettings.territory_id`, восстанавливается при открытии
+  и задаёт территорию окна ИМ; `read_iml_identity(path, territory_id)`
+  берёт словарь выбранной территории, неизвестная — пустой словарь;
+  `sim run --territory` пишет её в `runs.config_json`
+  (`test_territory_choice_is_remembered`, `test_territory_id_roundtrip`,
+  `test_read_iml_identity_follows_selected_territory`,
+  `test_read_iml_identity_unknown_territory_is_empty`,
+  `test_sim_run_territory_selects_iml_identity`).
+
+Проверки: `ruff check` и `ruff format --check` — 298 файлов,
+`mypy --strict` — 182 файла, `pytest` — **1235 passed, 1 skipped**,
+`simorph version` → 0.24.0.
 
 
 
